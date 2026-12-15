@@ -1,0 +1,2954 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#047857">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="برنامج بغداد">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>برنامج بغداد — النظام الإداري والمالي للوفود</title>
+    <link id="pwaManifestLink" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D8%A8%D8%B1%D9%86%D8%A7%D9%85%D8%AC%20%D8%A8%D8%BA%D8%AF%D8%A7%D8%AF%22%2C%22short_name%22%3A%22%D8%A8%D8%B1%D9%86%D8%A7%D9%85%D8%AC%20%D8%A8%D8%BA%D8%AF%D8%A7%D8%AF%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23047857%22%2C%22theme_color%22%3A%22%23047857%22%2C%22dir%22%3A%22rtl%22%2C%22lang%22%3A%22ar%22%7D">
+    <link id="pwaAppleIconLink" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23047857'/%3E%3Ccircle cx='90' cy='82' r='42' fill='%23fbbf24' fill-opacity='0.22'/%3E%3Cpath d='M90 36 L44 64 L44 74 L136 74 L136 64 Z' fill='%23fbbf24'/%3E%3Crect x='54' y='80' width='12' height='44' rx='3' fill='%23ffffff'/%3E%3Crect x='84' y='80' width='12' height='44' rx='3' fill='%23ffffff'/%3E%3Crect x='114' y='80' width='12' height='44' rx='3' fill='%23ffffff'/%3E%3Crect x='38' y='128' width='104' height='12' rx='5' fill='%23fbbf24'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'Cairo', 'sans-serif'],
+                        display: ['Cairo', 'Tajawal', 'sans-serif']
+                    },
+                    colors: {
+                        baghdad: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b'
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Tajawal', 'Cairo', sans-serif;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff !important; color: #000 !important; font-size: 11px; }
+            .print-area { width: 100% !important; box-shadow: none !important; border: none !important; }
+            table { border-collapse: collapse !important; width: 100% !important; }
+            th, td { border: 1px solid #333 !important; padding: 4px 6px !important; color: #000 !important; }
+            thead { display: table-header-group; }
+        }
+
+        .row-no-receipt {
+            background-color: rgba(245, 158, 11, 0.08);
+        }
+        .dark .row-no-receipt {
+            background-color: rgba(245, 158, 11, 0.14);
+        }
+        .row-zero-amount {
+            background-color: rgba(239, 68, 68, 0.07);
+        }
+        .dark .row-zero-amount {
+            background-color: rgba(239, 68, 68, 0.14);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen">
+
+    <!-- PIN Lock Screen Modal -->
+    <div id="pinLockScreen" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <div class="w-14 h-14 rounded-2xl bg-baghdad-100 dark:bg-baghdad-900/50 text-baghdad-700 dark:text-baghdad-300 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="shield-lock" class="w-7 h-7"></i>
+            </div>
+            <h2 class="text-xl font-extrabold font-display mb-1">برنامج بغداد مؤمّن</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">أدخل رمز PIN للدخول (الافتراضي: 1234)</p>
+            <input type="password" id="pinInput" maxlength="8" placeholder="••••"
+                class="w-full text-center tracking-[0.5em] text-2xl font-bold py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-baghdad-600 mb-3">
+            <p id="pinErrorMsg" class="text-xs text-rose-600 font-bold mb-3 hidden">رمز PIN غير صحيح، حاول مرة أخرى</p>
+            <button onclick="verifyPin()" class="w-full py-3 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white font-bold transition shadow-lg shadow-baghdad-700/20">
+                فتح النظام
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+    <!-- Main App Shell -->
+    <div class="flex min-h-screen">
+
+        <!-- Sidebar Backdrop (Mobile) -->
+        <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-950/60 z-30 hidden lg:hidden no-print"></div>
+
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-72 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-transform duration-300 translate-x-full lg:translate-x-0 no-print">
+            <div>
+                <!-- Brand Header -->
+                <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-baghdad-700 to-baghdad-900 text-amber-300 flex items-center justify-center shadow-md">
+                            <i data-lucide="landmark" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-display font-black text-lg leading-tight text-baghdad-800 dark:text-baghdad-400">برنامج بغداد</h1>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">إدارة الوفود والتقارير المالية</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-190px)]">
+                    <button onclick="navigateTo('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        <span>الواجهة الرئيسية</span>
+                    </button>
+
+                    <button onclick="navigateTo('coordinators')" data-nav="coordinators" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                            <span>إدارة المنسقين</span>
+                        </span>
+                        <span id="sidebarCoordCount" class="text-xs px-2 py-0.5 rounded-full bg-baghdad-100 dark:bg-baghdad-900 text-baghdad-800 dark:text-baghdad-200">0</span>
+                    </button>
+
+                    <!-- Quick Coordinators Sublist -->
+                    <div id="sidebarCoordList" class="pr-6 pl-2 space-y-1 my-1"></div>
+
+                    <button onclick="navigateTo('master-log')" data-nav="master-log" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
+                        <i data-lucide="table-properties" class="w-4 h-4"></i>
+                        <span>سجل المتابعة العام</span>
+                    </button>
+
+                    <button onclick="navigateTo('reports')" data-nav="reports" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>التقارير والتصدير</span>
+                    </button>
+
+                    <button onclick="navigateTo('trash')" data-nav="trash" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
+                        <span class="flex items-center gap-3">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>سلة المحذوفات</span>
+                        </span>
+                        <span id="sidebarTrashCount" class="text-xs px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">0</span>
+                    </button>
+
+                    <button onclick="navigateTo('settings')" data-nav="settings" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        <span>الإعدادات وسجل التدقيق</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Sync & Offline Footer Status -->
+            <div class="p-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                    <span class="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-400">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span id="syncStatusText">محفوظ محلياً ومتزامن</span>
+                    </span>
+                    <span id="activeUserBadge" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-semibold text-[11px]">المدير</span>
+                </div>
+                <p class="text-[11px] text-slate-400">يعمل دون إنترنت • قاعدة بيانات موحدة</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0">
+
+            <!-- Top Header Bar -->
+            <header class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 lg:px-7 py-3.5 flex items-center justify-between gap-3 no-print">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h2 id="pageTitle" class="font-display font-extrabold text-lg lg:text-xl text-slate-900 dark:text-white">الواجهة الرئيسية</h2>
+                        <p id="pageSubtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">نظرة شاملة على حركة الوفود والبيانات المالية لجميع المنسقين</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="pwaInstallHeaderBtn" onclick="triggerPwaInstall()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold shadow-sm transition">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <span>تثبيت التطبيق على الموبايل</span>
+                    </button>
+
+                    <button onclick="openPwaGuideModal()" title="دليل التثبيت والعمل دون إنترنت" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-900/50 transition">
+                        <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">تثبيت / أوفلاين</span>
+                    </button>
+
+                    <button onclick="openDelegationModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>إضافة وفد</span>
+                    </button>
+
+                    <button onclick="toggleDarkMode()" title="تبديل الوضع النهاري / الليلي" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i id="themeIcon" data-lucide="moon" class="w-4 h-4"></i>
+                    </button>
+
+                    <button onclick="lockApp()" title="قفل الشاشة برمز PIN" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic Views Container -->
+            <main class="flex-1 p-4 lg:p-7 space-y-6 max-w-[1600px] w-full mx-auto">
+
+                <!-- ============================================================
+                     VIEW 1: DASHBOARD (الواجهة الرئيسية)
+                     ============================================================ -->
+                <section id="view-dashboard" class="view-section space-y-6">
+
+                    <!-- PWA Install & Offline Readiness Banner -->
+                    <div id="pwaInstallBanner" class="bg-gradient-to-l from-baghdad-900 via-baghdad-800 to-slate-900 text-amber-50 rounded-2xl p-4 sm:p-5 border border-amber-400/40 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4 no-print">
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow">
+                                <i data-lucide="smartphone" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="font-display font-extrabold text-sm sm:text-base text-white">ثبّت «برنامج بغداد» على هاتفك كأيقونة تطبيق مستقلة</h3>
+                                    <span id="pwaModeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">جاهز للعمل دون إنترنت (Offline First)</span>
+                                </div>
+                                <p id="pwaBannerDesc" class="text-xs text-emerald-100/90 mt-1">
+                                    احفظ التطبيق على شاشة أندرويد أو آيفون لتشغيله سريعاً بملء الشاشة، مع حفظ محلي فوري وتخزين تلقائي للملفات والمكتبات.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto justify-end">
+                            <button id="pwaBannerInstallBtn" onclick="triggerPwaInstall()" class="hidden items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>تثبيت التطبيق على الموبايل</span>
+                            </button>
+                            <button onclick="openPwaGuideModal()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold transition">
+                                <i data-lucide="help-circle" class="w-4 h-4"></i>
+                                <span>خطوات التثبيت (أندرويد / آيفون)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Alerts Banner (Upcoming Delegations & Incomplete Records) -->
+                    <div id="dashboardAlertsArea" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+                    <!-- Primary KPI Statistics Cards (Clickable for Details) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <!-- Total Amount -->
+                        <div onclick="filterMasterAndGo('all')" class="cursor-pointer group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-baghdad-500 transition shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي المبالغ المالية</span>
+                                <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition">
+                                    <i data-lucide="banknote" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div id="kpiTotalAmount" class="text-2xl font-black font-display text-emerald-700 dark:text-emerald-400">0 د.ع</div>
+                            <p id="kpiTotalAmountWords" class="text-[11px] text-slate-500 mt-1 line-clamp-1">صفر دينار عراقي</p>
+                        </div>
+
+                        <!-- Total Delegations & Members -->
+                        <div onclick="filterMasterAndGo('all')" class="cursor-pointer group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-blue-500 transition shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي الوفود والأفراد</span>
+                                <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition">
+                                    <i data-lucide="user-check" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="kpiTotalDelegations" class="text-2xl font-black font-display text-blue-700 dark:text-blue-400">0 وفد</span>
+                                <span id="kpiTotalMembers" class="text-sm font-bold text-slate-500">(0 فرد)</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">اضغط لعرض التفاصيل في سجل المتابعة</p>
+                        </div>
+
+                        <!-- Completed vs Incomplete / No Receipt -->
+                        <div onclick="filterMasterAndGo('incomplete')" class="cursor-pointer group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-amber-500 transition shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">حالة السجلات والوصولات</span>
+                                <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition">
+                                    <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 text-sm font-extrabold">
+                                <span id="kpiCompletedCount" class="text-emerald-600 dark:text-emerald-400">0 مكتمل</span>
+                                <span class="text-slate-300">|</span>
+                                <span id="kpiIncompleteCount" class="text-rose-600 dark:text-rose-400">0 ناقص</span>
+                            </div>
+                            <p id="kpiNoReceiptCount" class="text-[11px] text-amber-700 dark:text-amber-400 font-semibold mt-1">0 وصولات غير مسجلة</p>
+                        </div>
+
+                        <!-- Coordinators & Upcoming -->
+                        <div onclick="filterMasterAndGo('upcoming')" class="cursor-pointer group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-purple-500 transition shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">المنسقون والوفود القادمة</span>
+                                <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition">
+                                    <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="kpiCoordinatorsCount" class="text-2xl font-black font-display text-purple-700 dark:text-purple-400">0 منسق</span>
+                                <span id="kpiUpcomingCount" class="text-xs font-bold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200">0 قادم</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1">اضغط لاستعراض الوفود القادمة</p>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Comparison & Custom Period Comparison -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="font-display font-extrabold text-base flex items-center gap-2">
+                                    <i data-lucide="bar-chart-3" class="w-5 h-5 text-baghdad-600"></i>
+                                    <span>التقارير الشهرية ومقارنة الفترات الزمنية</span>
+                                </h3>
+                                <p class="text-xs text-slate-500">مقارنة تلقائية بين شهرين أو فترتين مع حساب نسبة الزيادة أو النقصان</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <label class="font-bold text-slate-600 dark:text-slate-300">الفترة الأولى:</label>
+                                <input type="month" id="compareMonth1" onchange="updateComparison()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold">
+                                <label class="font-bold text-slate-600 dark:text-slate-300">مقابل:</label>
+                                <input type="month" id="compareMonth2" onchange="updateComparison()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold">
+                            </div>
+                        </div>
+                        <div id="comparisonResultBox" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2"></div>
+                    </div>
+
+                    <!-- Category Summaries (Province, Delegation Type & Program Type) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Summary by Province -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <h3 class="font-display font-extrabold text-base mb-4 flex items-center gap-2">
+                                <i data-lucide="map-pin" class="w-5 h-5 text-baghdad-600"></i>
+                                <span>ملخص حسب المحافظة</span>
+                            </h3>
+                            <div class="h-48 mb-4">
+                                <canvas id="provinceChart"></canvas>
+                            </div>
+                            <div id="provinceSummaryTable" class="overflow-x-auto max-h-56"></div>
+                        </div>
+
+                        <!-- Summary by Delegation Type -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <h3 class="font-display font-extrabold text-base mb-4 flex items-center gap-2">
+                                <i data-lucide="layers" class="w-5 h-5 text-amber-600"></i>
+                                <span>ملخص حسب نوع الوفد</span>
+                            </h3>
+                            <div class="h-48 mb-4">
+                                <canvas id="typeChart"></canvas>
+                            </div>
+                            <div id="typeSummaryTable" class="overflow-x-auto max-h-56"></div>
+                        </div>
+
+                        <!-- Summary by Program Type -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                            <h3 class="font-display font-extrabold text-base mb-4 flex items-center gap-2">
+                                <i data-lucide="folder-kanban" class="w-5 h-5 text-blue-600"></i>
+                                <span>ملخص حسب نوع البرنامج</span>
+                            </h3>
+                            <div class="h-48 mb-4">
+                                <canvas id="programChart"></canvas>
+                            </div>
+                            <div id="programSummaryTable" class="overflow-x-auto max-h-56"></div>
+                        </div>
+                    </div>
+
+                    <!-- Coordinators Quick Cards Overview -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-display font-extrabold text-base flex items-center gap-2">
+                                <i data-lucide="users" class="w-5 h-5 text-baghdad-600"></i>
+                                <span>ملخص المنسقين (اضغط لفتح صفحة المنسق)</span>
+                            </h3>
+                            <button onclick="navigateTo('coordinators')" class="text-xs font-bold text-baghdad-700 dark:text-baghdad-400 hover:underline">إدارة الكل ←</button>
+                        </div>
+                        <div id="dashboardCoordinatorsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+                    </div>
+                </section>
+
+                <!-- ============================================================
+                     VIEW 2: COORDINATORS MANAGEMENT (إدارة المنسقين)
+                     ============================================================ -->
+                <section id="view-coordinators" class="view-section hidden space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div>
+                            <h3 class="font-display font-extrabold text-lg">قائمة المنسقين</h3>
+                            <p class="text-xs text-slate-500">إضافة عدد غير محدود من المنسقين، تعديل بياناتهم، أو فتح سجل كل منسق</p>
+                        </div>
+                        <button onclick="openCoordinatorModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-sm font-bold shadow">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>إضافة منسق جديد</span>
+                        </button>
+                    </div>
+
+                    <div id="coordinatorsCardsList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+                </section>
+
+                <!-- ============================================================
+                     VIEW 3: COORDINATOR DETAIL PAGE (الواجهة الخاصة بكل منسق)
+                     ============================================================ -->
+                <section id="view-coordinator-detail" class="view-section hidden space-y-5">
+                    <!-- Coordinator Header & Actions -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <button onclick="navigateTo('coordinators')" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 no-print">
+                                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                                </button>
+                                <div>
+                                    <h3 id="detailCoordName" class="font-display font-black text-xl text-baghdad-800 dark:text-baghdad-400">اسم المنسق</h3>
+                                    <p id="detailCoordMeta" class="text-xs text-slate-500">تفاصيل السجلات المالية والوفود</p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 no-print">
+                                <button onclick="openDelegationModal(null, activeCoordinatorId)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-bold">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>إضافة وفد جديد</span>
+                                </button>
+                                <button onclick="openCoordinatorSummaryModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">
+                                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                                    <span>بطاقة ملخص المنسق</span>
+                                </button>
+                                <button onclick="openImportModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold">
+                                    <i data-lucide="file-up" class="w-4 h-4"></i>
+                                    <span>استيراد Excel</span>
+                                </button>
+                                <button onclick="exportCoordinatorExcel()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    <span>تصدير Excel</span>
+                                </button>
+                                <button onclick="window.print()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">
+                                    <i data-lucide="printer" class="w-4 h-4"></i>
+                                    <span>طباعة / PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Search & Filter inside Coordinator -->
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 no-print">
+                            <div class="relative sm:col-span-2">
+                                <i data-lucide="search" class="w-4 h-4 absolute right-3 top-3 text-slate-400"></i>
+                                <input type="text" id="coordSearchInput" oninput="renderCoordinatorTable()" placeholder="بحث باسم مسؤول الوفد، نوع الوفد، البرنامج، رقم الوصل..." class="w-full pr-9 pl-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-500">
+                            </div>
+                            <select id="coordStatusFilter" onchange="renderCoordinatorTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                <option value="all">جميع الحالات</option>
+                                <option value="completed">مكتمل</option>
+                                <option value="incomplete">ناقص (بدون وصل أو مبلغ صفري)</option>
+                                <option value="audited">تم التدقيق</option>
+                            </select>
+                            <select id="coordProvinceFilter" onchange="renderCoordinatorTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                <option value="all">جميع المحافظات</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 16-Column Coordinator Data Table -->
+                    <div class="print-area bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                                <thead>
+                                    <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
+                                        <th class="p-3">#</th>
+                                        <th class="p-3">الحالة</th>
+                                        <th class="p-3">التاريخ</th>
+                                        <th class="p-3">اليوم</th>
+                                        <th class="p-3">مسؤول الوفد</th>
+                                        <th class="p-3">مساعد مسؤول الوفد</th>
+                                        <th class="p-3">المحافظة</th>
+                                        <th class="p-3">المنطقة</th>
+                                        <th class="p-3">عدد الوفد</th>
+                                        <th class="p-3">تقييم الوفد</th>
+                                        <th class="p-3">نوع الوفد</th>
+                                        <th class="p-3">نوع البرنامج</th>
+                                        <th class="p-3">المبلغ رقماً</th>
+                                        <th class="p-3">المبلغ كتابةً (تفقيط)</th>
+                                        <th class="p-3">رقم الوصل</th>
+                                        <th class="p-3">تاريخ الوصل</th>
+                                        <th class="p-3">الملاحظات</th>
+                                        <th class="p-3 no-print text-center">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="coordinatorTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Coordinator Bottom Live Totals Footer -->
+                        <div id="coordinatorTotalsFooter" class="bg-baghdad-50 dark:bg-baghdad-950/40 border-t-2 border-baghdad-600 p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-extrabold"></div>
+                    </div>
+                </section>
+
+                <!-- ============================================================
+                     VIEW 4: MASTER FOLLOW-UP LOG (سجل المتابعة العام)
+                     ============================================================ -->
+                <section id="view-master-log" class="view-section hidden space-y-5">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 no-print">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="font-display font-extrabold text-base flex items-center gap-2">
+                                <i data-lucide="filter" class="w-5 h-5 text-baghdad-600"></i>
+                                <span>البحث والفلترة المتقدمة في جميع السجلات</span>
+                            </h3>
+                            <button onclick="resetMasterFilters()" class="text-xs font-bold text-rose-600 hover:underline">إعادة ضبط الفلاتر</button>
+                        </div>
+
+                        <!-- Advanced Filters Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+                            <input type="text" id="masterSearchText" oninput="renderMasterLog()" placeholder="بحث باسم مسؤول الوفد، نوع الوفد، الوصل..." class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                            
+                            <select id="masterFilterCoord" onchange="renderMasterLog()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                <option value="all">جميع المنسقين</option>
+                            </select>
+
+                            <select id="masterFilterProvince" onchange="renderMasterLog()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                <option value="all">جميع المحافظات</option>
+                            </select>
+
+                            <select id="masterFilterProgram" onchange="renderMasterLog()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                <option value="all">جميع أنواع البرامج</option>
+                            </select>
+
+                            <input type="text" id="masterFilterType" oninput="renderMasterLog()" placeholder="فلترة بنوع الوفد (كتابة)..." class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+
+                            <select id="masterFilterStatus" onchange="renderMasterLog()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                <option value="all">كل الحالات</option>
+                                <option value="completed">السجلات المكتملة</option>
+                                <option value="incomplete">السجلات الناقصة أو المعلقة</option>
+                                <option value="no_receipt">بدون تاريخ أو رقم وصل</option>
+                                <option value="upcoming">الوفود القادمة (تاريخ مستقبلي)</option>
+                                <option value="audited">تم التدقيق</option>
+                            </select>
+
+                            <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                                <span class="text-[11px] text-slate-400">من:</span>
+                                <input type="date" id="masterDateFrom" onchange="renderMasterLog()" class="bg-transparent text-xs outline-none w-full">
+                            </div>
+
+                            <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                                <span class="text-[11px] text-slate-400">إلى:</span>
+                                <input type="date" id="masterDateTo" onchange="renderMasterLog()" class="bg-transparent text-xs outline-none w-full">
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-baghdad-50 dark:bg-baghdad-950/50 border border-baghdad-200 dark:border-baghdad-800 text-xs font-bold">
+                            <span>عدد النتائج المطابقة: <span id="masterResultCount">0</span></span>
+                            <span>إجمالي المبالغ: <span id="masterResultSum" class="text-baghdad-700 dark:text-baghdad-400">0 د.ع</span></span>
+                        </div>
+                    </div>
+
+                    <div class="print-area bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                        <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
+                                    <th class="p-3">#</th>
+                                    <th class="p-3">اسم المنسق</th>
+                                    <th class="p-3">مسؤول الوفد</th>
+                                    <th class="p-3">التاريخ واليوم</th>
+                                    <th class="p-3">المحافظة</th>
+                                    <th class="p-3">نوع الوفد</th>
+                                    <th class="p-3">نوع البرنامج</th>
+                                    <th class="p-3">عدد الأفراد</th>
+                                    <th class="p-3">المبلغ</th>
+                                    <th class="p-3">رقم الوصل</th>
+                                    <th class="p-3">حالة السجل</th>
+                                    <th class="p-3 no-print">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="masterTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ============================================================
+                     VIEW 5: REPORTS & EXPORT CENTER (التقارير والتصدير)
+                     ============================================================ -->
+                <section id="view-reports" class="view-section hidden space-y-6">
+                    <!-- Quick Report Presets -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 no-print">
+                        <button onclick="applyReportPreset('today')" class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-baghdad-500 text-right transition shadow-sm">
+                            <div class="text-xs font-extrabold text-baghdad-700 dark:text-baghdad-400">تقرير يومي</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">وفود ومبالغ اليوم</div>
+                        </button>
+                        <button onclick="applyReportPreset('week')" class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-baghdad-500 text-right transition shadow-sm">
+                            <div class="text-xs font-extrabold text-blue-700 dark:text-blue-400">تقرير أسبوعي</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">آخر 7 أيام</div>
+                        </button>
+                        <button onclick="applyReportPreset('month')" class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-baghdad-500 text-right transition shadow-sm">
+                            <div class="text-xs font-extrabold text-amber-700 dark:text-amber-400">تقرير شهري</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">الشهر الحالي</div>
+                        </button>
+                        <button onclick="applyReportPreset('year')" class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-baghdad-500 text-right transition shadow-sm">
+                            <div class="text-xs font-extrabold text-purple-700 dark:text-purple-400">تقرير سنوي</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">السنة الحالية</div>
+                        </button>
+                        <button onclick="applyReportPreset('all')" class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-baghdad-500 text-right transition shadow-sm">
+                            <div class="text-xs font-extrabold text-slate-800 dark:text-slate-200">تقرير مالي شامل</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">جميع الفترات والمنسقين</div>
+                        </button>
+                    </div>
+
+                    <!-- Custom Report Builder & Column Selector -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 no-print">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <h3 class="font-display font-extrabold text-base">تخصيص التقرير وتصدير Excel / PDF</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="exportCustomReportExcel()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+                                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                    <span>تصدير Excel (.xlsx)</span>
+                                </button>
+                                <button onclick="window.print()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">
+                                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                                    <span>تصدير / طباعة PDF</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Custom Report Criteria -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">من تاريخ</label>
+                                <input type="date" id="repDateFrom" onchange="generateCustomReport()" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">إلى تاريخ</label>
+                                <input type="date" id="repDateTo" onchange="generateCustomReport()" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">المنسق</label>
+                                <select id="repCoord" onchange="generateCustomReport()" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                                    <option value="all">جميع المنسقين</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">المحافظة</label>
+                                <select id="repProvince" onchange="generateCustomReport()" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                                    <option value="all">جميع المحافظات</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">نوع البرنامج</label>
+                                <select id="repProgram" onchange="generateCustomReport()" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                                    <option value="all">جميع البرامج</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold mb-1">نوع الوفد (كتابة)</label>
+                                <input type="text" id="repType" oninput="generateCustomReport()" placeholder="كل الأنواع..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                            </div>
+                        </div>
+
+                        <!-- Column Selection for Export -->
+                        <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <span class="block text-[11px] font-bold text-slate-500 mb-2">اختيار الأعمدة المطلوب إظهارها وتصديرها:</span>
+                            <div id="reportColumnCheckboxes" class="flex flex-wrap gap-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Report Preview Table -->
+                    <div class="print-area bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                            <div>
+                                <h4 id="reportPreviewTitle" class="font-display font-extrabold text-base">معاينة التقرير المالي والإداري</h4>
+                                <p id="reportPreviewSummary" class="text-xs text-slate-500"></p>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400">برنامج بغداد — RTL</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table id="reportPreviewTable" class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                                <thead id="reportTableHead" class="bg-slate-100 dark:bg-slate-800 font-extrabold"></thead>
+                                <tbody id="reportTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                                <tfoot id="reportTableFoot" class="bg-baghdad-50 dark:bg-baghdad-950/50 font-black border-t-2 border-baghdad-600"></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ============================================================
+                     VIEW 6: TRASH / RECYCLE BIN (سلة المحذوفات)
+                     ============================================================ -->
+                <section id="view-trash" class="view-section hidden space-y-5">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                        <div>
+                            <h3 class="font-display font-extrabold text-lg">سلة المحذوفات</h3>
+                            <p class="text-xs text-slate-500">يمكنك استرجاع أي سجل تم حذفه أو إفراغ السلة نهائياً</p>
+                        </div>
+                        <button onclick="emptyTrash()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">إفراغ السلة</button>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                        <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                            <thead>
+                                <tr class="bg-slate-100 dark:bg-slate-800 font-extrabold">
+                                    <th class="p-3">مسؤول الوفد</th>
+                                    <th class="p-3">المنسق</th>
+                                    <th class="p-3">التاريخ</th>
+                                    <th class="p-3">المحافظة</th>
+                                    <th class="p-3">نوع البرنامج</th>
+                                    <th class="p-3">المبلغ</th>
+                                    <th class="p-3">تاريخ الحذف</th>
+                                    <th class="p-3 text-center">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trashTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ============================================================
+                     VIEW 7: SETTINGS, USERS, BACKUP & AUDIT LOG (الإعدادات وسجل التدقيق)
+                     ============================================================ -->
+                <section id="view-settings" class="view-section hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                        <!-- Manage Dropdown Lists -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                            <h3 class="font-display font-extrabold text-base flex items-center gap-2">
+                                <i data-lucide="list-plus" class="w-5 h-5 text-baghdad-600"></i>
+                                <span>إدارة القوائم المنسدلة</span>
+                            </h3>
+                            <select id="listManagerCategory" onchange="renderListManagerItems()" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                                <option value="programs">أنواع البرامج</option>
+                                <option value="provinces">المحافظات العراقية</option>
+                                <option value="ratings">تقييمات الوفود</option>
+                            </select>
+                            <div class="flex gap-2">
+                                <input type="text" id="newListOptionInput" placeholder="أضف خياراً جديداً..." class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                <button onclick="addListOption()" class="px-4 py-2 bg-baghdad-700 text-white text-xs font-bold rounded-xl">إضافة</button>
+                            </div>
+                            <div id="listManagerItems" class="flex flex-wrap gap-2 max-h-48 overflow-y-auto pt-2"></div>
+                        </div>
+
+                        <!-- Security, Users & PIN -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                            <h3 class="font-display font-extrabold text-base flex items-center gap-2">
+                                <i data-lucide="shield-check" class="w-5 h-5 text-blue-600"></i>
+                                <span>الحماية، المستخدمون ورمز PIN</span>
+                            </h3>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">المستخدم الحالي والصلاحية</label>
+                                <select id="activeRoleSelect" onchange="changeActiveRole()" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                                    <option value="admin">المدير الرئيسي (صلاحية كاملة: إضافة، تعديل، حذف، تدقيق)</option>
+                                    <option value="editor">مدخل بيانات (إضافة وتعديل السجلات)</option>
+                                    <option value="viewer">مراجع / اطلاع فقط (قراءة وتصدير بدون تعديل)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold mb-1">تغيير رمز PIN للدخول</label>
+                                <div class="flex gap-2">
+                                    <input type="password" id="newPinInput" maxlength="8" placeholder="رمز PIN جديد" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                                    <button onclick="updatePinCode()" class="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl">حفظ الرمز</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Backup & Restore -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                            <h3 class="font-display font-extrabold text-base flex items-center gap-2">
+                                <i data-lucide="database-backup" class="w-5 h-5 text-amber-600"></i>
+                                <span>النسخ الاحتياطي والاستعادة</span>
+                            </h3>
+                            <p id="lastBackupText" class="text-xs text-slate-500">آخر نسخة احتياطية: لم يتم الإنشاء بعد</p>
+                            <button onclick="downloadBackupJSON()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>تحميل نسخة احتياطية كاملة (JSON)</span>
+                            </button>
+                            <label class="w-full py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <span>استعادة نسخة احتياطية من ملف</span>
+                                <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="hidden">
+                            </label>
+                            <button onclick="resetCleanDatabase()" class="w-full py-2 text-[11px] text-rose-500 hover:underline">تصفير قاعدة البيانات بالكامل (بدء من الصفر)</button>
+                        </div>
+                    </div>
+
+                    <!-- Audit Log Table -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h3 class="font-display font-extrabold text-base mb-4 flex items-center gap-2">
+                            <i data-lucide="history" class="w-5 h-5 text-baghdad-600"></i>
+                            <span>سجل التعديلات والعمليات (Audit Log)</span>
+                        </h3>
+                        <div class="overflow-x-auto max-h-80">
+                            <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                                <thead>
+                                    <tr class="bg-slate-100 dark:bg-slate-800 font-extrabold">
+                                        <th class="p-3">الوقت والتاريخ</th>
+                                        <th class="p-3">المستخدم</th>
+                                        <th class="p-3">نوع العملية</th>
+                                        <th class="p-3">التفاصيل وتغيير المبالغ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="auditLogBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ========================================================================
+         MODAL 1: ADD / EDIT DELEGATION FORM (استمارة إضافة / تعديل وفد)
+         ======================================================================== -->
+    <div id="delegationModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto no-print">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 dark:border-slate-800">
+                <h3 id="delegationModalTitle" class="font-display font-black text-lg text-baghdad-800 dark:text-baghdad-400">إضافة وفد جديد</h3>
+                <button onclick="closeDelegationModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="delegationForm" onsubmit="saveDelegation(event)" class="space-y-5">
+                <input type="hidden" id="delId">
+
+                <!-- Group 1: Delegation Info -->
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+                    <h4 class="font-extrabold text-sm text-baghdad-700 dark:text-baghdad-400 border-b border-slate-100 dark:border-slate-800 pb-2">المجموعة الأولى: معلومات الوفد</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">المنسق *</label>
+                            <select id="delCoordinatorId" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">التاريخ *</label>
+                            <input type="date" id="delDate" required onchange="updateAutoDayName()" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">اليوم (تلقائي)</label>
+                            <input type="text" id="delDay" readonly class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 font-bold text-baghdad-700 dark:text-baghdad-400 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">مسؤول الوفد *</label>
+                            <input type="text" id="delLeader" required placeholder="الاسم الثلاثي" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold mb-1">مساعد مسؤول الوفد</label>
+                            <input type="text" id="delAssistant" placeholder="اختياري" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 2: Delegation Details -->
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+                    <h4 class="font-extrabold text-sm text-blue-700 dark:text-blue-400 border-b border-slate-100 dark:border-slate-800 pb-2">المجموعة الثانية: تفاصيل الوفد</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">المحافظة *</label>
+                            <select id="delProvince" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">المنطقة</label>
+                            <input type="text" id="delArea" placeholder="مثال: الكرادة، الزبير..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">عدد أفراد الوفد *</label>
+                            <input type="number" id="delCount" min="1" value="1" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">تقييم الوفد *</label>
+                            <select id="delRating" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">نوع الوفد (إدخال يدوي) *</label>
+                            <input type="text" id="delType" list="delegationTypesDatalist" required placeholder="اكتب نوع الوفد يدوياً..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                            <datalist id="delegationTypesDatalist"></datalist>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">نوع البرنامج *</label>
+                            <div class="flex gap-1.5">
+                                <select id="delProgram" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></select>
+                                <button type="button" onclick="quickAddProgramOption()" title="إضافة نوع برنامج جديد" class="px-2.5 py-2 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-black text-sm hover:bg-blue-200">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 3: Financial Info -->
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+                    <h4 class="font-extrabold text-sm text-emerald-700 dark:text-emerald-400 border-b border-slate-100 dark:border-slate-800 pb-2">المجموعة الثالثة: المعلومات المالية</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">المبلغ رقماً (د.ع) *</label>
+                            <input type="number" id="delAmount" min="0" step="any" value="0" required oninput="updateTafqeetField()" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">رقم الوصل</label>
+                            <input type="text" id="delReceiptNo" placeholder="مثال: 1045" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">تاريخ الوصل</label>
+                            <input type="date" id="delReceiptDate" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-bold mb-1">المبلغ كتابةً (تفقيط تلقائي)</label>
+                            <div id="delAmountWords" class="w-full px-3.5 py-2.5 text-xs font-extrabold rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                صفر دينار عراقي لا غير
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 4: Notes & Attachment -->
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+                    <h4 class="font-extrabold text-sm text-amber-700 dark:text-amber-400 border-b border-slate-100 dark:border-slate-800 pb-2">المجموعة الرابعة: الملاحظات والمرفقات</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold mb-1">الملاحظات</label>
+                            <textarea id="delNotes" rows="2" placeholder="أي ملاحظات إضافية حول الوفد أو الوصل..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">إرفاق صورة الوصل (اختياري)</label>
+                            <input type="file" id="delReceiptFile" accept="image/*" onchange="handleReceiptImage(event)" class="w-full text-xs file:mr-0 file:ml-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-baghdad-100 file:text-baghdad-800 file:font-bold">
+                            <div id="receiptImagePreviewBox" class="mt-2 hidden items-center gap-2">
+                                <img id="receiptImagePreview" src="" alt="معاينة الوصل" class="h-12 w-12 object-cover rounded-lg border">
+                                <button type="button" onclick="clearReceiptImage()" class="text-[11px] text-rose-600 font-bold">إزالة الصورة</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeDelegationModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">إلغاء</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-extrabold shadow-lg">حفظ الوفد</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: ADD / EDIT COORDINATOR -->
+    <div id="coordinatorModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 id="coordModalTitle" class="font-display font-extrabold text-lg mb-4">إضافة منسق جديد</h3>
+            <form onsubmit="saveCoordinator(event)" class="space-y-4">
+                <input type="hidden" id="coordEditId">
+                <div>
+                    <label class="block text-xs font-bold mb-1">اسم المنسق *</label>
+                    <input type="text" id="coordNameInput" required placeholder="مثال: أ. حيدر الكاظمي" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">رقم الهاتف / ملاحظة</label>
+                    <input type="text" id="coordPhoneInput" placeholder="07700000000" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCoordinatorModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold">إلغاء</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-bold">حفظ المنسق</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: COORDINATOR SUMMARY CARD -->
+    <div id="summaryCardModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-extrabold text-lg text-baghdad-800 dark:text-baghdad-400">بطاقة ملخص المنسق</h3>
+                <button onclick="document.getElementById('summaryCardModal').classList.add('hidden')" class="p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <pre id="summaryCardText" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold leading-relaxed whitespace-pre-wrap"></pre>
+            <div class="flex justify-end gap-2">
+                <button onclick="copySummaryCard()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-bold">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>نسخ الملخص للمشاركة</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: EXCEL IMPORT PREVIEW -->
+    <div id="importModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-extrabold text-lg text-blue-700">استيراد سجلات من ملف Excel أو CSV</h3>
+                <button onclick="document.getElementById('importModal').classList.add('hidden')" class="p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500">اختر ملف (.xlsx أو .csv) يحتوي على أعمدة: التاريخ، مسؤول الوفد، المحافظة، المنطقة، عدد الوفد، تقييم الوفد، نوع الوفد، نوع البرنامج، المبلغ، رقم الوصل.</p>
+            <input type="file" id="excelImportFile" accept=".xlsx,.xls,.csv" onchange="previewExcelImport(event)" class="w-full text-xs p-3 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
+            <div id="importPreviewBox" class="text-xs space-y-2"></div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="document.getElementById('importModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border text-xs font-bold">إلغاء</button>
+                <button id="confirmImportBtn" onclick="confirmExcelImport()" disabled class="px-5 py-2 rounded-xl bg-blue-600 disabled:opacity-40 text-white text-xs font-bold">اعتماد وإدخال السجلات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: PWA INSTALLATION & OFFLINE GUIDE (دليل تثبيت التطبيق على الموبايل) -->
+    <div id="pwaGuideModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-baghdad-100 dark:bg-baghdad-900/50 text-baghdad-700 dark:text-baghdad-300 flex items-center justify-center">
+                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-black text-base sm:text-lg text-baghdad-800 dark:text-baghdad-400">تثبيت «برنامج بغداد» على الموبايل والعمل أوفلاين</h3>
+                        <p class="text-xs text-slate-500">تطبيق ويب تقدمي (PWA) يعمل كأيقونة مستقلة على أندرويد و iOS</p>
+                    </div>
+                </div>
+                <button onclick="closePwaGuideModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                <div class="text-xs">
+                    <span class="font-extrabold text-emerald-800 dark:text-emerald-300">حالة Service Worker والتخزين المحلي: </span>
+                    <span id="pwaSwStatusText" class="font-bold text-slate-700 dark:text-slate-200">جاري الفحص...</span>
+                </div>
+                <button id="pwaModalInstallBtn" onclick="triggerPwaInstall()" class="hidden items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>تثبيت التطبيق على الموبايل</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <!-- Android Steps -->
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
+                    <h4 class="font-display font-extrabold text-sm text-baghdad-700 dark:text-baghdad-400 flex items-center gap-1.5">
+                        <i data-lucide="chrome" class="w-4 h-4"></i>
+                        <span>التثبيت على أندرويد (Google Chrome)</span>
+                    </h4>
+                    <ol class="list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <li>افتح الصفحة في متصفح <strong>Chrome</strong> على هاتفك (عبر رابط HTTPS أو localhost).</li>
+                        <li>اضغط زر <strong>«تثبيت التطبيق على الموبايل»</strong> الظاهر في الشريط العلوي أو الرئيسي، أو افتح قائمة النقاط الثلاث <strong>(⋮)</strong> في أعلى المتصفح.</li>
+                        <li>اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</li>
+                        <li>ستظهر أيقونة <strong>«برنامج بغداد»</strong> على شاشتك الرئيسية وتفتح مستقلة دون شريط عنوان.</li>
+                    </ol>
+                </div>
+
+                <!-- iOS Steps -->
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
+                    <h4 class="font-display font-extrabold text-sm text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                        <i data-lucide="compass" class="w-4 h-4"></i>
+                        <span>التثبيت على آيفون / آيباد (Safari)</span>
+                    </h4>
+                    <ol class="list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <li>افتح التطبيق في متصفح <strong>Safari</strong> على جهاز iPhone أو iPad.</li>
+                        <li>اضغط على أيقونة <strong>المشاركة (Share)</strong> (المربع الذي يتجه سهمه للأعلى في شريط الأدوات).</li>
+                        <li>مرّر للأسفل واختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong>.</li>
+                        <li>تأكد من الاسم <strong>«برنامج بغداد»</strong> ثم اضغط <strong>«إضافة» (Add)</strong>.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="p-4 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 text-xs space-y-1.5">
+                <h4 class="font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                    <i data-lucide="wifi-off" class="w-4 h-4"></i>
+                    <span>كيف يعمل التطبيق دون إنترنت (Offline First)؟</span>
+                </h4>
+                <p class="text-amber-800 dark:text-amber-300 leading-relaxed">
+                    يقوم <strong>Service Worker</strong> المدمج بتخزين واجهة التطبيق والملفات والخطوط والمكتبات محلياً على جهازك، بينما تُحفظ جميع المنسقين والوفود والمبالغ والسجلات فوراً في التخزين المحلي للجهاز دون الحاجة لاتصال إنترنت، مع إمكانية أخذ نسخة احتياطية JSON وتصدير Excel و PDF في أي وقت.
+                </p>
+            </div>
+
+            <div class="flex justify-end">
+                <button onclick="closePwaGuideModal()" class="px-5 py-2.5 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-bold">فهمت، إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. ARABIC TAFQEET ENGINE (تفقيط المبالغ بالدينار العراقي)
+           ========================================================================== */
+        function tafqeetIQD(num) {
+            num = Math.floor(Number(num) || 0);
+            if (num === 0) return "صفر دينار عراقي لا غير";
+            if (num < 0) return "سالب " + tafqeetIQD(Math.abs(num));
+
+            const ones = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
+            const tens = ["", "عشرة", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
+            const teens = ["عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
+            const hundreds = ["", "مائة", "مئتان", "ثلاثمائة", "أربعمائة", "خمسمائة", "ستمائة", "سبعمائة", "ثمانمائة", "تسعمائة"];
+
+            function convertGroupUnder1000(n) {
+                let parts = [];
+                const h = Math.floor(n / 100);
+                const rem = n % 100;
+                if (h > 0) parts.push(hundreds[h]);
+
+                if (rem > 0) {
+                    if (rem < 10) {
+                        parts.push(ones[rem]);
+                    } else if (rem < 20) {
+                        parts.push(teens[rem - 10]);
+                    } else {
+                        const o = rem % 10;
+                        const t = Math.floor(rem / 10);
+                        if (o > 0) {
+                            parts.push(ones[o] + " و" + tens[t]);
+                        } else {
+                            parts.push(tens[t]);
+                        }
+                    }
+                }
+                return parts.join(" و");
+            }
+
+            function formatScale(groupVal, singular, dual, plural, genitivePlural) {
+                if (groupVal === 0) return "";
+                if (groupVal === 1) return singular;
+                if (groupVal === 2) return dual;
+                if (groupVal >= 3 && groupVal <= 10) return convertGroupUnder1000(groupVal) + " " + plural;
+                return convertGroupUnder1000(groupVal) + " " + genitivePlural;
+            }
+
+            const billions = Math.floor(num / 1_000_000_000);
+            const millions = Math.floor((num % 1_000_000_000) / 1_000_000);
+            const thousands = Math.floor((num % 1_000_000) / 1_000);
+            const remainder = num % 1_000;
+
+            let result = [];
+            if (billions > 0) result.push(formatScale(billions, "مليار", "ملياران", "مليارات", "ملياراً"));
+            if (millions > 0) result.push(formatScale(millions, "مليون", "مليونان", "ملايين", "مليوناً"));
+            if (thousands > 0) result.push(formatScale(thousands, "ألف", "ألفان", "آلاف", "ألفاً"));
+            if (remainder > 0) result.push(convertGroupUnder1000(remainder));
+
+            return result.join(" و") + " دينار عراقي لا غير";
+        }
+
+        function formatCurrency(amount) {
+            const n = Number(amount || 0);
+            return n.toLocaleString('en-US') + " د.ع";
+        }
+
+        function getArabicDayName(dateStr) {
+            if (!dateStr) return "";
+            const days = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+            const parts = dateStr.split("-");
+            if (parts.length !== 3) return "";
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            return days[d.getDay()] || "";
+        }
+
+        /* ==========================================================================
+           2. APPLICATION STATE & CLEAN INITIALIZATION (NO DEFAULT COORDINATORS)
+           ========================================================================== */
+        const STORAGE_KEY = "baghdad_delegations_clean_db_v2";
+
+        const DEFAULT_LISTS = {
+            provinces: ["بغداد", "النجف الأشرف", "كربلاء المقدسة", "البصرة", "ذي قار", "واسط", "بابل", "ميسان", "المثنى", "الديوانية", "ديالى", "الأنبار", "صلاح الدين", "نينوى", "كركوك", "أربيل", "السليمانية", "دهوك"],
+            ratings: ["ضعيف", "متوسط", "جيد"],
+            programs: ["برنامج عام", "برنامج ثقافي", "برنامج اجتماعي", "برنامج خدمي", "برنامج شبابي"]
+        };
+
+        let appState = {
+            coordinators: [],
+            delegations: [],
+            trash: [],
+            auditLogs: [],
+            lists: JSON.parse(JSON.stringify(DEFAULT_LISTS)),
+            settings: {
+                darkMode: false,
+                pin: "1234",
+                currentUser: "admin",
+                lastBackup: null
+            }
+        };
+
+        let activeCoordinatorId = null;
+        let tempReceiptBase64 = "";
+        let pendingImportRows = [];
+        let provinceChartInstance = null;
+        let typeChartInstance = null;
+        let programChartInstance = null;
+
+        function initCleanDatabase() {
+            appState = {
+                coordinators: [],
+                delegations: [],
+                trash: [],
+                auditLogs: [],
+                lists: JSON.parse(JSON.stringify(DEFAULT_LISTS)),
+                settings: {
+                    darkMode: appState.settings?.darkMode || false,
+                    pin: "1234",
+                    currentUser: "admin",
+                    lastBackup: null
+                }
+            };
+            addAuditLog("تهيئة النظام", "تم إنشاء قاعدة بيانات فارغة وجاهزة لإضافة المنسقين والسجلات");
+            saveState();
+        }
+
+        function loadState() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                try {
+                    appState = JSON.parse(raw);
+                    if (!appState.lists) appState.lists = JSON.parse(JSON.stringify(DEFAULT_LISTS));
+                    if (!appState.lists.programs) appState.lists.programs = [...DEFAULT_LISTS.programs];
+                    if (!appState.lists.ratings) appState.lists.ratings = [...DEFAULT_LISTS.ratings];
+                } catch (e) {
+                    initCleanDatabase();
+                }
+            } else {
+                initCleanDatabase();
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            const statusEl = document.getElementById("syncStatusText");
+            if (statusEl) {
+                statusEl.textContent = "تم الحفظ التلقائي ✓";
+                setTimeout(() => { statusEl.textContent = "محفوظ محلياً ومتزامن"; }, 1800);
+            }
+        }
+
+        /* ==========================================================================
+           3. NAVIGATION, THEME, PIN & NOTIFICATIONS
+           ========================================================================== */
+        function showToast(message, type = "success") {
+            const colors = {
+                success: "bg-baghdad-800 text-white border-baghdad-600",
+                error: "bg-rose-700 text-white border-rose-500",
+                warning: "bg-amber-600 text-white border-amber-400",
+                info: "bg-slate-800 text-white border-slate-600"
+            };
+            const el = document.createElement("div");
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-bold shadow-xl flex items-center justify-between gap-2 ${colors[type] || colors.success}`;
+            el.innerHTML = `<span>${message}</span>`;
+            document.getElementById("toastContainer").appendChild(el);
+            setTimeout(() => { el.remove(); }, 3200);
+        }
+
+        function toggleSidebar(open) {
+            const sb = document.getElementById("sidebar");
+            const bd = document.getElementById("sidebarBackdrop");
+            if (open) {
+                sb.classList.remove("translate-x-full");
+                bd.classList.remove("hidden");
+            } else {
+                sb.classList.add("translate-x-full");
+                bd.classList.add("hidden");
+            }
+        }
+
+        function toggleDarkMode() {
+            appState.settings.darkMode = !appState.settings.darkMode;
+            saveState();
+            applyTheme();
+            renderCharts();
+        }
+
+        function applyTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById("themeIcon");
+            if (appState.settings.darkMode) {
+                html.classList.add("dark");
+                if (icon) icon.setAttribute("data-lucide", "sun");
+            } else {
+                html.classList.remove("dark");
+                if (icon) icon.setAttribute("data-lucide", "moon");
+            }
+            lucide.createIcons();
+        }
+
+        function lockApp() {
+            document.getElementById("pinInput").value = "";
+            document.getElementById("pinErrorMsg").classList.add("hidden");
+            document.getElementById("pinLockScreen").classList.remove("hidden");
+        }
+
+        function verifyPin() {
+            const val = document.getElementById("pinInput").value.trim();
+            if (val === appState.settings.pin) {
+                document.getElementById("pinLockScreen").classList.add("hidden");
+                showToast("تم فتح النظام بنجاح");
+            } else {
+                document.getElementById("pinErrorMsg").classList.remove("hidden");
+            }
+        }
+
+        function navigateTo(viewName, coordinatorId = null) {
+            document.querySelectorAll(".view-section").forEach(sec => sec.classList.add("hidden"));
+            const target = document.getElementById("view-" + viewName);
+            if (target) target.classList.remove("hidden");
+
+            document.querySelectorAll(".nav-item").forEach(btn => {
+                btn.classList.remove("bg-baghdad-700", "text-white", "shadow-sm");
+                btn.classList.add("text-slate-600", "dark:text-slate-300", "hover:bg-slate-100", "dark:hover:bg-slate-800");
+                if (btn.dataset.nav === viewName) {
+                    btn.classList.remove("text-slate-600", "dark:text-slate-300", "hover:bg-slate-100", "dark:hover:bg-slate-800");
+                    btn.classList.add("bg-baghdad-700", "text-white", "shadow-sm");
+                }
+            });
+
+            const titles = {
+                "dashboard": ["الواجهة الرئيسية والإحصائيات", "نظرة شاملة على حركة الوفود والبيانات المالية لجميع المنسقين"],
+                "coordinators": ["إدارة المنسقين", "إضافة وتعديل المنسقين والوصول إلى سجلاتهم"],
+                "coordinator-detail": ["صفحة المنسق التفصيلية", "جدول الوفود الكامل مع التفقيط والتدقيق"],
+                "master-log": ["سجل المتابعة العام", "جدول موحد لجميع سجلات المنسقين مع فلاتر البحث المتقدمة"],
+                "reports": ["التقارير والتصدير", "استخراج التقارير الدورية والمخصصة بصيغ Excel و PDF"],
+                "trash": ["سلة المحذوفات", "استرجاع السجلات المحذوفة"],
+                "settings": ["الإعدادات وسجل التدقيق", "إدارة القوائم، المستخدمين، النسخ الاحتياطي، وسجل العمليات"]
+            };
+
+            document.getElementById("pageTitle").textContent = titles[viewName][0];
+            document.getElementById("pageSubtitle").textContent = titles[viewName][1];
+
+            toggleSidebar(false);
+            populateFilterDropdowns();
+
+            if (viewName === "dashboard") renderDashboard();
+            else if (viewName === "coordinators") renderCoordinatorsPage();
+            else if (viewName === "coordinator-detail") {
+                activeCoordinatorId = coordinatorId || activeCoordinatorId || (appState.coordinators[0]?.id || null);
+                renderCoordinatorDetail();
+            }
+            else if (viewName === "master-log") renderMasterLog();
+            else if (viewName === "reports") {
+                renderReportColumnCheckboxes();
+                applyReportPreset("all");
+            }
+            else if (viewName === "trash") renderTrash();
+            else if (viewName === "settings") renderSettingsPage();
+
+            lucide.createIcons();
+        }
+
+        /* ==========================================================================
+           4. RECORD STATUS & PERMISSIONS HELPERS
+           ========================================================================== */
+        function getRecordStatus(d) {
+            if (d.audited) {
+                return { key: "audited", label: "تم التدقيق", badge: "bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200", rowClass: "" };
+            }
+            const missingReceipt = !d.receiptNo || !d.receiptDate;
+            const zeroAmount = Number(d.amount || 0) === 0;
+            if (missingReceipt || zeroAmount) {
+                return {
+                    key: "incomplete",
+                    label: missingReceipt && zeroAmount ? "ناقص (بدون وصل ومبلغ 0)" : (missingReceipt ? "ناقص (بدون وصل)" : "مبلغ صفري"),
+                    badge: "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200",
+                    rowClass: zeroAmount ? "row-zero-amount" : "row-no-receipt"
+                };
+            }
+            return { key: "completed", label: "مكتمل", badge: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200", rowClass: "" };
+        }
+
+        function getCoordinatorName(id) {
+            return appState.coordinators.find(c => c.id === id)?.name || "غير محدد";
+        }
+
+        function canEdit() {
+            return appState.settings.currentUser === "admin" || appState.settings.currentUser === "editor";
+        }
+
+        function canDelete() {
+            return appState.settings.currentUser === "admin";
+        }
+
+        function getCurrentUserLabel() {
+            const map = { admin: "المدير الرئيسي", editor: "مدخل بيانات", viewer: "مراجع" };
+            return map[appState.settings.currentUser] || "المدير الرئيسي";
+        }
+
+        /* ==========================================================================
+           5. DASHBOARD RENDERING & CHARTS
+           ========================================================================== */
+        function renderSidebarLists() {
+            document.getElementById("sidebarCoordCount").textContent = appState.coordinators.length;
+            document.getElementById("sidebarTrashCount").textContent = appState.trash.length;
+
+            const listEl = document.getElementById("sidebarCoordList");
+            if (appState.coordinators.length === 0) {
+                listEl.innerHTML = `<div class="px-3 py-1 text-[11px] text-slate-400">لم تتم إضافة منسقين بعد</div>`;
+                return;
+            }
+            listEl.innerHTML = appState.coordinators.map(c => `
+                <button onclick="navigateTo('coordinator-detail', '${c.id}')" class="w-full text-right px-3 py-1.5 rounded-lg text-xs font-semibold truncate transition ${activeCoordinatorId === c.id ? 'bg-baghdad-100 dark:bg-baghdad-900/50 text-baghdad-800 dark:text-baghdad-300 font-bold' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+                    • ${c.name}
+                </button>
+            `).join("");
+        }
+
+        function renderDashboard() {
+            renderSidebarLists();
+            const dels = appState.delegations;
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            const totalAmount = dels.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const totalMembers = dels.reduce((s, d) => s + Number(d.count || 0), 0);
+            const completedCount = dels.filter(d => getRecordStatus(d).key === "completed" || d.audited).length;
+            const incompleteCount = dels.filter(d => getRecordStatus(d).key === "incomplete").length;
+            const noReceiptCount = dels.filter(d => !d.receiptDate || !d.receiptNo).length;
+            const upcomingList = dels.filter(d => d.date > todayStr);
+
+            document.getElementById("kpiTotalAmount").textContent = formatCurrency(totalAmount);
+            document.getElementById("kpiTotalAmountWords").textContent = tafqeetIQD(totalAmount);
+            document.getElementById("kpiTotalDelegations").textContent = `${dels.length} وفد`;
+            document.getElementById("kpiTotalMembers").textContent = `(${totalMembers} فرد)`;
+            document.getElementById("kpiCompletedCount").textContent = `${completedCount} مكتمل`;
+            document.getElementById("kpiIncompleteCount").textContent = `${incompleteCount} ناقص`;
+            document.getElementById("kpiNoReceiptCount").textContent = `${noReceiptCount} وصولات غير مسجلة`;
+            document.getElementById("kpiCoordinatorsCount").textContent = `${appState.coordinators.length} منسق`;
+            document.getElementById("kpiUpcomingCount").textContent = `${upcomingList.length} قادم`;
+
+            const alertsArea = document.getElementById("dashboardAlertsArea");
+            alertsArea.innerHTML = `
+                <div class="bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60 rounded-2xl p-4 flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2.5 rounded-xl bg-purple-600 text-white mt-0.5"><i data-lucide="bell-ring" class="w-4 h-4"></i></div>
+                        <div>
+                            <h4 class="font-extrabold text-sm text-purple-900 dark:text-purple-200">تنبيه الوفود القادمة (${upcomingList.length})</h4>
+                            <p class="text-xs text-purple-700 dark:text-purple-300 mt-0.5">
+                                ${upcomingList.length > 0 ? upcomingList.map(u => `${u.leader} (${u.date})`).join(" • ") : "لا توجد وفود مجدولة بتواريخ قادمة حالياً."}
+                            </p>
+                        </div>
+                    </div>
+                    ${upcomingList.length > 0 ? `<button onclick="filterMasterAndGo('upcoming')" class="px-3 py-1.5 bg-purple-600 text-white text-xs font-bold rounded-lg shrink-0">عرض</button>` : ''}
+                </div>
+
+                <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-4 flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2.5 rounded-xl bg-amber-500 text-white mt-0.5"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+                        <div>
+                            <h4 class="font-extrabold text-sm text-amber-900 dark:text-amber-200">سجلات تحتاج استكمال بيانات (${incompleteCount})</h4>
+                            <p class="text-xs text-amber-700 dark:text-amber-300 mt-0.5">يوجد ${noReceiptCount} سجل بدون وصل مالي وسجلات بمبالغ صفرية تحتاج متابعة.</p>
+                        </div>
+                    </div>
+                    ${incompleteCount > 0 ? `<button onclick="filterMasterAndGo('incomplete')" class="px-3 py-1.5 bg-amber-600 text-white text-xs font-bold rounded-lg shrink-0">مراجعة</button>` : ''}
+                </div>
+            `;
+
+            const now = new Date();
+            const curM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const prevD = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            const prevM = `${prevD.getFullYear()}-${String(prevD.getMonth() + 1).padStart(2, '0')}`;
+            const m1Input = document.getElementById("compareMonth1");
+            const m2Input = document.getElementById("compareMonth2");
+            if (!m1Input.value) m1Input.value = curM;
+            if (!m2Input.value) m2Input.value = prevM;
+            updateComparison();
+
+            renderCategorySummaries();
+            renderCharts();
+
+            const grid = document.getElementById("dashboardCoordinatorsGrid");
+            if (appState.coordinators.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full p-8 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+                        <p class="text-sm font-bold text-slate-500 mb-3">لا يوجد منسقون مضافون حالياً في النظام</p>
+                        <button onclick="openCoordinatorModal()" class="px-4 py-2 bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-bold rounded-xl">
+                            + إضافة أول منسق الآن
+                        </button>
+                    </div>
+                `;
+            } else {
+                grid.innerHTML = appState.coordinators.map(c => {
+                    const cDels = dels.filter(d => d.coordinatorId === c.id);
+                    const sum = cDels.reduce((s, d) => s + Number(d.amount || 0), 0);
+                    const mems = cDels.reduce((s, d) => s + Number(d.count || 0), 0);
+                    return `
+                        <div onclick="navigateTo('coordinator-detail', '${c.id}')" class="cursor-pointer p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-baghdad-500 bg-slate-50/60 dark:bg-slate-800/40 transition">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-extrabold text-sm text-baghdad-800 dark:text-baghdad-400">${c.name}</span>
+                                <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-baghdad-100 dark:bg-baghdad-900/60 text-baghdad-800 dark:text-baghdad-300">${cDels.length} وفود</span>
+                            </div>
+                            <div class="text-xs text-slate-500 mb-3 truncate">${c.phone || 'منسق معتمد'}</div>
+                            <div class="flex items-center justify-between text-xs font-bold pt-2 border-t border-slate-200 dark:border-slate-700">
+                                <span>الأفراد: ${mems}</span>
+                                <span class="text-emerald-600 dark:text-emerald-400">${formatCurrency(sum)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            lucide.createIcons();
+        }
+
+        function updateComparison() {
+            const m1 = document.getElementById("compareMonth1").value;
+            const m2 = document.getElementById("compareMonth2").value;
+
+            const calcPeriod = (ym) => {
+                if (!ym) return { count: 0, amount: 0 };
+                const list = appState.delegations.filter(d => d.date && d.date.startsWith(ym));
+                return {
+                    count: list.length,
+                    amount: list.reduce((s, d) => s + Number(d.amount || 0), 0)
+                };
+            };
+
+            const p1 = calcPeriod(m1);
+            const p2 = calcPeriod(m2);
+
+            const diffAmt = p1.amount - p2.amount;
+            const pctAmt = p2.amount > 0 ? ((diffAmt / p2.amount) * 100).toFixed(1) : (p1.amount > 0 ? "100.0" : "0.0");
+            const diffCnt = p1.count - p2.count;
+
+            const badgeClass = diffAmt >= 0
+                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300";
+            const arrow = diffAmt >= 0 ? "▲ زيادة" : "▼ نقصان";
+
+            document.getElementById("comparisonResultBox").innerHTML = `
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                    <div class="text-xs text-slate-500 font-bold">الفترة الأولى (${m1 || '-'})</div>
+                    <div class="text-lg font-black text-baghdad-700 dark:text-baghdad-400 mt-1">${formatCurrency(p1.amount)}</div>
+                    <div class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">عدد الوفود: ${p1.count}</div>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                    <div class="text-xs text-slate-500 font-bold">الفترة المقارنة (${m2 || '-'})</div>
+                    <div class="text-lg font-black text-slate-700 dark:text-slate-200 mt-1">${formatCurrency(p2.amount)}</div>
+                    <div class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">عدد الوفود: ${p2.count}</div>
+                </div>
+                <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col justify-center">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-500">نسبة التغير المالي</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${badgeClass}">${arrow} ${Math.abs(pctAmt)}%</span>
+                    </div>
+                    <div class="text-sm font-black mt-1.5 ${diffAmt >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${diffAmt >= 0 ? '+' : ''}${formatCurrency(diffAmt)}</div>
+                    <div class="text-xs text-slate-500 mt-0.5">فرق عدد الوفود: ${diffCnt >= 0 ? '+' : ''}${diffCnt}</div>
+                </div>
+            `;
+        }
+
+        function renderCategorySummaries() {
+            const byProv = {};
+            const byType = {};
+            const byProgram = {};
+            appState.delegations.forEach(d => {
+                byProv[d.province] = byProv[d.province] || { count: 0, amount: 0 };
+                byProv[d.province].count++;
+                byProv[d.province].amount += Number(d.amount || 0);
+
+                const tKey = d.type || "غير محدد";
+                byType[tKey] = byType[tKey] || { count: 0, amount: 0 };
+                byType[tKey].count++;
+                byType[tKey].amount += Number(d.amount || 0);
+
+                const pKey = d.program || "غير محدد";
+                byProgram[pKey] = byProgram[pKey] || { count: 0, amount: 0 };
+                byProgram[pKey].count++;
+                byProgram[pKey].amount += Number(d.amount || 0);
+            });
+
+            const buildTable = (obj, colTitle) => {
+                const entries = Object.entries(obj);
+                if (entries.length === 0) {
+                    return `<div class="text-center text-xs text-slate-400 py-6">لا توجد بيانات مسجلة بعد</div>`;
+                }
+                return `
+                    <table class="w-full text-right text-xs">
+                        <thead><tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                            <th class="py-2">${colTitle}</th><th class="py-2">الوفود</th><th class="py-2">المبالغ</th>
+                        </tr></thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            ${entries.map(([k, v]) => `
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                    <td class="py-2 font-bold">${k}</td>
+                                    <td class="py-2">${v.count}</td>
+                                    <td class="py-2 font-bold text-emerald-600 dark:text-emerald-400">${formatCurrency(v.amount)}</td>
+                                </tr>
+                            `).join("")}
+                        </tbody>
+                    </table>
+                `;
+            };
+
+            document.getElementById("provinceSummaryTable").innerHTML = buildTable(byProv, "المحافظة");
+            document.getElementById("typeSummaryTable").innerHTML = buildTable(byType, "نوع الوفد");
+            document.getElementById("programSummaryTable").innerHTML = buildTable(byProgram, "نوع البرنامج");
+        }
+
+        function renderCharts() {
+            const byProv = {};
+            const byType = {};
+            const byProgram = {};
+            appState.delegations.forEach(d => {
+                byProv[d.province] = (byProv[d.province] || 0) + Number(d.amount || 0);
+                const tKey = d.type || "غير محدد";
+                byType[tKey] = (byType[tKey] || 0) + Number(d.count || 0);
+                const pKey = d.program || "غير محدد";
+                byProgram[pKey] = (byProgram[pKey] || 0) + Number(d.amount || 0);
+            });
+
+            const textColor = appState.settings.darkMode ? "#cbd5e1" : "#334155";
+
+            if (provinceChartInstance) provinceChartInstance.destroy();
+            const ctx1 = document.getElementById("provinceChart");
+            if (ctx1) {
+                provinceChartInstance = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(byProv),
+                        datasets: [{
+                            label: 'المبالغ المالية (د.ع)',
+                            data: Object.values(byProv),
+                            backgroundColor: '#059669',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: textColor, font: { family: 'Tajawal' } } },
+                            y: { ticks: { color: textColor, font: { family: 'Tajawal' } } }
+                        }
+                    }
+                });
+            }
+
+            if (typeChartInstance) typeChartInstance.destroy();
+            const ctx2 = document.getElementById("typeChart");
+            if (ctx2) {
+                typeChartInstance = new Chart(ctx2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(byType),
+                        datasets: [{
+                            data: Object.values(byType),
+                            backgroundColor: ['#059669', '#d97706', '#2563eb', '#7c3aed', '#db2777', '#0d9488']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right', labels: { color: textColor, font: { family: 'Tajawal' } } }
+                        }
+                    }
+                });
+            }
+
+            if (programChartInstance) programChartInstance.destroy();
+            const ctx3 = document.getElementById("programChart");
+            if (ctx3) {
+                programChartInstance = new Chart(ctx3, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(byProgram),
+                        datasets: [{
+                            label: 'المبالغ حسب البرنامج (د.ع)',
+                            data: Object.values(byProgram),
+                            backgroundColor: '#2563eb',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: textColor, font: { family: 'Tajawal' } } },
+                            y: { ticks: { color: textColor, font: { family: 'Tajawal' } } }
+                        }
+                    }
+                });
+            }
+        }
+
+        /* ==========================================================================
+           6. COORDINATORS CRUD & DETAIL PAGE
+           ========================================================================== */
+        function renderCoordinatorsPage() {
+            renderSidebarLists();
+            const container = document.getElementById("coordinatorsCardsList");
+            if (appState.coordinators.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-10 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-3">
+                        <div class="w-14 h-14 rounded-2xl bg-baghdad-100 dark:bg-baghdad-900/40 text-baghdad-700 mx-auto flex items-center justify-center">
+                            <i data-lucide="user-plus" class="w-7 h-7"></i>
+                        </div>
+                        <h4 class="font-display font-extrabold text-base">لا يوجد منسقون حالياً</h4>
+                        <p class="text-xs text-slate-500 max-w-md mx-auto">ابدأ بإضافة المنسقين يدوياً ليتم إنشاء صفحة وجدول مستقل لكل منسق.</p>
+                        <button onclick="openCoordinatorModal()" class="px-5 py-2.5 bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-bold rounded-xl shadow-sm">
+                            + إضافة منسق جديد
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+            container.innerHTML = appState.coordinators.map(c => {
+                const cDels = appState.delegations.filter(d => d.coordinatorId === c.id);
+                const totalSum = cDels.reduce((s, d) => s + Number(d.amount || 0), 0);
+                const totalMems = cDels.reduce((s, d) => s + Number(d.count || 0), 0);
+                return `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h4 class="font-display font-extrabold text-base text-baghdad-800 dark:text-baghdad-400">${c.name}</h4>
+                                    <p class="text-xs text-slate-500 mt-0.5">${c.phone || "بدون رقم هاتف"}</p>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="openCoordinatorModal('${c.id}')" title="تعديل" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="deleteCoordinator('${c.id}')" title="حذف المنسق" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
+                                <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                                    <div class="text-[11px] text-slate-400">الوفود</div>
+                                    <div class="text-sm font-black">${cDels.length}</div>
+                                </div>
+                                <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                                    <div class="text-[11px] text-slate-400">الأفراد</div>
+                                    <div class="text-sm font-black">${totalMems}</div>
+                                </div>
+                                <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40">
+                                    <div class="text-[11px] text-emerald-600">المبالغ</div>
+                                    <div class="text-xs font-black text-emerald-700 dark:text-emerald-400 truncate">${formatCurrency(totalSum)}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="navigateTo('coordinator-detail', '${c.id}')" class="w-full py-2.5 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                            <span>فتح صفحة وسجل المنسق</span>
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join("");
+            lucide.createIcons();
+        }
+
+        function openCoordinatorModal(id = null) {
+            if (!canEdit()) return showToast("ليس لديك صلاحية إضافة أو تعديل المنسقين", "error");
+            document.getElementById("coordinatorModal").classList.remove("hidden");
+            if (id) {
+                const c = appState.coordinators.find(x => x.id === id);
+                document.getElementById("coordModalTitle").textContent = "تعديل بيانات المنسق";
+                document.getElementById("coordEditId").value = c.id;
+                document.getElementById("coordNameInput").value = c.name;
+                document.getElementById("coordPhoneInput").value = c.phone || "";
+            } else {
+                document.getElementById("coordModalTitle").textContent = "إضافة منسق جديد";
+                document.getElementById("coordEditId").value = "";
+                document.getElementById("coordNameInput").value = "";
+                document.getElementById("coordPhoneInput").value = "";
+            }
+        }
+
+        function closeCoordinatorModal() {
+            document.getElementById("coordinatorModal").classList.add("hidden");
+        }
+
+        function saveCoordinator(e) {
+            e.preventDefault();
+            const id = document.getElementById("coordEditId").value;
+            const name = document.getElementById("coordNameInput").value.trim();
+            const phone = document.getElementById("coordPhoneInput").value.trim();
+            if (!name) return;
+
+            if (id) {
+                const c = appState.coordinators.find(x => x.id === id);
+                const oldName = c.name;
+                c.name = name;
+                c.phone = phone;
+                addAuditLog("تعديل منسق", `تعديل اسم المنسق من "${oldName}" إلى "${name}"`);
+                showToast("تم تحديث بيانات المنسق");
+            } else {
+                const newCoord = { id: "c" + Date.now(), name, phone };
+                appState.coordinators.push(newCoord);
+                if (!activeCoordinatorId) activeCoordinatorId = newCoord.id;
+                addAuditLog("إضافة منسق", `إضافة المنسق الجديد "${name}"`);
+                showToast("تمت إضافة المنسق بنجاح");
+            }
+            saveState();
+            closeCoordinatorModal();
+            renderSidebarLists();
+            if (!document.getElementById("view-coordinators").classList.contains("hidden")) renderCoordinatorsPage();
+            if (!document.getElementById("view-dashboard").classList.contains("hidden")) renderDashboard();
+        }
+
+        function deleteCoordinator(id) {
+            if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه حذف المنسق", "error");
+            const c = appState.coordinators.find(x => x.id === id);
+            const hasDels = appState.delegations.some(d => d.coordinatorId === id);
+            if (hasDels) {
+                return showToast("لا يمكن حذف منسق يمتلك سجلات وفود مرتبطة به؛ انقلها أو احذفها أولاً", "warning");
+            }
+            appState.coordinators = appState.coordinators.filter(x => x.id !== id);
+            if (activeCoordinatorId === id) activeCoordinatorId = appState.coordinators[0]?.id || null;
+            addAuditLog("حذف منسق", `تم حذف المنسق "${c?.name}"`);
+            saveState();
+            renderCoordinatorsPage();
+            showToast("تم حذف المنسق");
+        }
+
+        function renderCoordinatorDetail() {
+            renderSidebarLists();
+            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
+            if (!coord) {
+                document.getElementById("detailCoordName").textContent = "لا يوجد منسق محدد";
+                document.getElementById("detailCoordMeta").textContent = "يرجى إضافة منسق أولاً";
+                document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="18" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
+                document.getElementById("coordinatorTotalsFooter").innerHTML = "";
+                return;
+            }
+
+            document.getElementById("detailCoordName").textContent = `سجل المنسق: ${coord.name}`;
+            document.getElementById("detailCoordMeta").textContent = `${coord.phone ? 'هاتف: ' + coord.phone + ' • ' : ''}إدارة كاملة للوفود والمبالغ والتفقيط`;
+
+            const provSel = document.getElementById("coordProvinceFilter");
+            const curProv = provSel.value;
+            provSel.innerHTML = `<option value="all">جميع المحافظات</option>` + appState.lists.provinces.map(p => `<option value="${p}">${p}</option>`).join("");
+            provSel.value = curProv;
+
+            renderCoordinatorTable();
+        }
+
+        function renderCoordinatorTable() {
+            const coordDels = appState.delegations.filter(d => d.coordinatorId === activeCoordinatorId);
+
+            const totalAmount = coordDels.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const totalMembers = coordDels.reduce((s, d) => s + Number(d.count || 0), 0);
+            const incompleteCount = coordDels.filter(d => getRecordStatus(d).key === "incomplete").length;
+
+            document.getElementById("coordinatorTotalsFooter").innerHTML = `
+                <div>إجمالي المبالغ: <span class="text-emerald-700 dark:text-emerald-400">${formatCurrency(totalAmount)}</span></div>
+                <div>إجمالي الوفود: <span>${coordDels.length}</span></div>
+                <div>إجمالي الأفراد: <span>${totalMembers}</span></div>
+                <div>عدد السجلات: <span>${coordDels.length}</span></div>
+                <div>غير المكتملة: <span class="text-rose-600 dark:text-rose-400">${incompleteCount}</span></div>
+            `;
+
+            const search = document.getElementById("coordSearchInput").value.trim().toLowerCase();
+            const statusFilter = document.getElementById("coordStatusFilter").value;
+            const provFilter = document.getElementById("coordProvinceFilter").value;
+
+            let rows = coordDels.filter(d => {
+                const st = getRecordStatus(d).key;
+                if (statusFilter === "audited" && !d.audited) return false;
+                if (statusFilter === "completed" && st !== "completed" && !d.audited) return false;
+                if (statusFilter === "incomplete" && st !== "incomplete") return false;
+                if (provFilter !== "all" && d.province !== provFilter) return false;
+                if (search) {
+                    const hay = `${d.leader} ${d.assistant} ${d.area} ${d.type} ${d.program} ${d.receiptNo} ${d.notes}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+
+            const tbody = document.getElementById("coordinatorTableBody");
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="18" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات وفود مطابقة للبحث حالياً</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map((d, idx) => {
+                const st = getRecordStatus(d);
+                return `
+                    <tr class="${st.rowClass} hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+                        <td class="p-3 font-bold text-slate-500">${idx + 1}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st.badge}">${st.label}</span></td>
+                        <td class="p-3 font-semibold">${d.date}</td>
+                        <td class="p-3 text-slate-500">${d.day || getArabicDayName(d.date)}</td>
+                        <td class="p-3 font-extrabold">${d.leader}</td>
+                        <td class="p-3 text-slate-500">${d.assistant || "-"}</td>
+                        <td class="p-3 font-bold">${d.province}</td>
+                        <td class="p-3">${d.area || "-"}</td>
+                        <td class="p-3 font-bold text-center">${d.count}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-bold">${d.rating || "-"}</span></td>
+                        <td class="p-3 font-semibold">${d.type || "-"}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || "-"}</span></td>
+                        <td class="p-3 font-black ${Number(d.amount) === 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'}">${formatCurrency(d.amount)}</td>
+                        <td class="p-3 text-[11px] text-slate-600 dark:text-slate-300 max-w-xs truncate" title="${tafqeetIQD(d.amount)}">${tafqeetIQD(d.amount)}</td>
+                        <td class="p-3 font-mono font-bold">${d.receiptNo || '<span class="text-rose-500">غير مسجل</span>'}</td>
+                        <td class="p-3">${d.receiptDate || '<span class="text-rose-500">بدون تاريخ</span>'}</td>
+                        <td class="p-3 max-w-xs truncate" title="${d.notes || ''}">${d.notes || "-"}</td>
+                        <td class="p-3 no-print">
+                            <div class="flex items-center justify-center gap-1">
+                                <button onclick="toggleAuditRecord('${d.id}')" title="تبديل حالة التدقيق" class="p-1.5 rounded-lg ${d.audited ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-blue-600'}">
+                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="openDelegationModal('${d.id}')" title="تعديل" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-emerald-600">
+                                    <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="duplicateDelegation('${d.id}')" title="نسخ لإنشاء سجل جديد" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-amber-600">
+                                    <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteDelegation('${d.id}')" title="حذف إلى السلة" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-rose-600">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+            lucide.createIcons();
+        }
+
+        /* ==========================================================================
+           7. ADD / EDIT / DUPLICATE / AUDIT / DELETE DELEGATION FORM
+           ========================================================================== */
+        function populateDelegationFormSelects() {
+            document.getElementById("delCoordinatorId").innerHTML = appState.coordinators.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+            document.getElementById("delProvince").innerHTML = appState.lists.provinces.map(p => `<option value="${p}">${p}</option>`).join("");
+            document.getElementById("delRating").innerHTML = appState.lists.ratings.map(r => `<option value="${r}">${r}</option>`).join("");
+            document.getElementById("delProgram").innerHTML = appState.lists.programs.map(pr => `<option value="${pr}">${pr}</option>`).join("");
+
+            const uniqueTypes = [...new Set(appState.delegations.map(d => d.type).filter(Boolean))];
+            document.getElementById("delegationTypesDatalist").innerHTML = uniqueTypes.map(t => `<option value="${t}">`).join("");
+        }
+
+        function quickAddProgramOption() {
+            const newProg = prompt("أدخل اسم نوع البرنامج الجديد:");
+            if (!newProg || !newProg.trim()) return;
+            const trimmed = newProg.trim();
+            if (!appState.lists.programs.includes(trimmed)) {
+                appState.lists.programs.push(trimmed);
+                saveState();
+            }
+            populateDelegationFormSelects();
+            document.getElementById("delProgram").value = trimmed;
+            showToast(`تمت إضافة البرنامج "${trimmed}" واختياره`);
+        }
+
+        function updateAutoDayName() {
+            const dateVal = document.getElementById("delDate").value;
+            document.getElementById("delDay").value = getArabicDayName(dateVal);
+        }
+
+        function updateTafqeetField() {
+            const amt = document.getElementById("delAmount").value;
+            document.getElementById("delAmountWords").textContent = tafqeetIQD(amt);
+        }
+
+        function handleReceiptImage(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                tempReceiptBase64 = ev.target.result;
+                document.getElementById("receiptImagePreview").src = tempReceiptBase64;
+                document.getElementById("receiptImagePreviewBox").classList.remove("hidden");
+                document.getElementById("receiptImagePreviewBox").classList.add("flex");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearReceiptImage() {
+            tempReceiptBase64 = "";
+            const fi = document.getElementById("delReceiptFile");
+            if (fi) fi.value = "";
+            const box = document.getElementById("receiptImagePreviewBox");
+            if (box) {
+                box.classList.add("hidden");
+                box.classList.remove("flex");
+            }
+        }
+
+        function openDelegationModal(delId = null, presetCoordId = null) {
+            if (!canEdit()) return showToast("صلاحيتك الحالية للاطلاع فقط", "error");
+            if (appState.coordinators.length === 0) {
+                showToast("يرجى إضافة منسق أولاً قبل إضافة الوفود", "warning");
+                openCoordinatorModal();
+                return;
+            }
+            populateDelegationFormSelects();
+            clearReceiptImage();
+
+            if (delId) {
+                const d = appState.delegations.find(x => x.id === delId);
+                document.getElementById("delegationModalTitle").textContent = "تعديل بيانات الوفد";
+                document.getElementById("delId").value = d.id;
+                document.getElementById("delCoordinatorId").value = d.coordinatorId;
+                document.getElementById("delDate").value = d.date;
+                document.getElementById("delDay").value = d.day || getArabicDayName(d.date);
+                document.getElementById("delLeader").value = d.leader;
+                document.getElementById("delAssistant").value = d.assistant || "";
+                document.getElementById("delProvince").value = d.province;
+                document.getElementById("delArea").value = d.area || "";
+                document.getElementById("delCount").value = d.count;
+                document.getElementById("delRating").value = d.rating || appState.lists.ratings[0];
+                document.getElementById("delType").value = d.type || "";
+                document.getElementById("delProgram").value = d.program || appState.lists.programs[0];
+                document.getElementById("delAmount").value = d.amount;
+                document.getElementById("delReceiptNo").value = d.receiptNo || "";
+                document.getElementById("delReceiptDate").value = d.receiptDate || "";
+                document.getElementById("delNotes").value = d.notes || "";
+                if (d.receiptImage) {
+                    tempReceiptBase64 = d.receiptImage;
+                    document.getElementById("receiptImagePreview").src = tempReceiptBase64;
+                    document.getElementById("receiptImagePreviewBox").classList.remove("hidden");
+                    document.getElementById("receiptImagePreviewBox").classList.add("flex");
+                }
+            } else {
+                const todayStr = new Date().toISOString().split('T')[0];
+                document.getElementById("delegationModalTitle").textContent = "إضافة وفد جديد";
+                document.getElementById("delId").value = "";
+                document.getElementById("delCoordinatorId").value = presetCoordId || activeCoordinatorId || (appState.coordinators[0]?.id || "");
+                document.getElementById("delDate").value = todayStr;
+                document.getElementById("delDay").value = getArabicDayName(todayStr);
+                document.getElementById("delLeader").value = "";
+                document.getElementById("delAssistant").value = "";
+                document.getElementById("delArea").value = "";
+                document.getElementById("delCount").value = 1;
+                document.getElementById("delRating").value = "جيد";
+                document.getElementById("delType").value = "";
+                document.getElementById("delProgram").value = appState.lists.programs[0] || "";
+                document.getElementById("delAmount").value = 0;
+                document.getElementById("delReceiptNo").value = "";
+                document.getElementById("delReceiptDate").value = "";
+                document.getElementById("delNotes").value = "";
+            }
+            updateTafqeetField();
+            document.getElementById("delegationModal").classList.remove("hidden");
+        }
+
+        function closeDelegationModal() {
+            document.getElementById("delegationModal").classList.add("hidden");
+        }
+
+        function saveDelegation(e) {
+            e.preventDefault();
+            const id = document.getElementById("delId").value;
+            const coordId = document.getElementById("delCoordinatorId").value;
+            const date = document.getElementById("delDate").value;
+            const leader = document.getElementById("delLeader").value.trim();
+            const amount = Number(document.getElementById("delAmount").value || 0);
+
+            if (!id) {
+                const duplicate = appState.delegations.find(x =>
+                    x.coordinatorId === coordId &&
+                    x.date === date &&
+                    x.leader.trim() === leader &&
+                    Number(x.amount) === amount
+                );
+                if (duplicate) {
+                    showToast("تنبيه: يوجد سجل مشابه بنفس التاريخ ومسؤول الوفد والمبلغ!", "warning");
+                }
+            }
+
+            const payload = {
+                coordinatorId: coordId,
+                date,
+                day: getArabicDayName(date),
+                leader,
+                assistant: document.getElementById("delAssistant").value.trim(),
+                province: document.getElementById("delProvince").value,
+                area: document.getElementById("delArea").value.trim(),
+                count: Number(document.getElementById("delCount").value || 1),
+                rating: document.getElementById("delRating").value,
+                type: document.getElementById("delType").value.trim(),
+                program: document.getElementById("delProgram").value,
+                amount,
+                receiptNo: document.getElementById("delReceiptNo").value.trim(),
+                receiptDate: document.getElementById("delReceiptDate").value,
+                notes: document.getElementById("delNotes").value.trim(),
+                receiptImage: tempReceiptBase64,
+                updatedBy: getCurrentUserLabel(),
+                updatedAt: new Date().toLocaleString('ar-IQ')
+            };
+
+            if (id) {
+                const idx = appState.delegations.findIndex(x => x.id === id);
+                const oldAmt = appState.delegations[idx].amount;
+                appState.delegations[idx] = { ...appState.delegations[idx], ...payload };
+                addAuditLog(
+                    "تعديل سجل وفد",
+                    `تعديل وفد "${leader}" (${getCoordinatorName(coordId)}) | المبلغ السابق: ${formatCurrency(oldAmt)} ← الجديد: ${formatCurrency(amount)}`
+                );
+                showToast("تم تحديث بيانات الوفد وحفظها");
+            } else {
+                appState.delegations.unshift({
+                    id: "d" + Date.now(),
+                    audited: false,
+                    ...payload
+                });
+                addAuditLog(
+                    "إضافة سجل وفد",
+                    `إضافة وفد "${leader}" للمنسق ${getCoordinatorName(coordId)} بمبلغ ${formatCurrency(amount)}`
+                );
+                showToast("تم حفظ الوفد وتحديث الإحصائيات تلقائياً");
+            }
+
+            saveState();
+            closeDelegationModal();
+            refreshCurrentVisibleView();
+        }
+
+        function duplicateDelegation(id) {
+            if (!canEdit()) return showToast("ليس لديك صلاحية النسخ", "error");
+            const orig = appState.delegations.find(x => x.id === id);
+            if (!orig) return;
+            const copy = {
+                ...orig,
+                id: "d" + Date.now(),
+                audited: false,
+                receiptNo: "",
+                notes: (orig.notes ? orig.notes + " - " : "") + "نسخة من سجل سابق",
+                updatedBy: getCurrentUserLabel(),
+                updatedAt: new Date().toLocaleString('ar-IQ')
+            };
+            appState.delegations.unshift(copy);
+            addAuditLog("نسخ سجل وفد", `نسخ سجل الوفد "${orig.leader}" لإنشاء سجل جديد`);
+            saveState();
+            renderCoordinatorTable();
+            showToast("تم نسخ السجل لإنشاء سجل جديد");
+        }
+
+        function toggleAuditRecord(id) {
+            if (appState.settings.currentUser !== "admin") {
+                return showToast("وضع علامة 'تم التدقيق' متاح للمدير الرئيسي", "warning");
+            }
+            const d = appState.delegations.find(x => x.id === id);
+            if (!d) return;
+            d.audited = !d.audited;
+            d.updatedBy = getCurrentUserLabel();
+            d.updatedAt = new Date().toLocaleString('ar-IQ');
+            addAuditLog("تدقيق سجل", `${d.audited ? 'اعتماد وتدقيق' : 'إلغاء تدقيق'} سجل الوفد "${d.leader}"`);
+            saveState();
+            renderCoordinatorTable();
+            showToast(d.audited ? "تم وضع علامة: تم التدقيق ✓" : "تم إلغاء علامة التدقيق");
+        }
+
+        function deleteDelegation(id) {
+            if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه حذف السجلات", "error");
+            const idx = appState.delegations.findIndex(x => x.id === id);
+            if (idx === -1) return;
+            const [removed] = appState.delegations.splice(idx, 1);
+            removed.deletedAt = new Date().toLocaleString('ar-IQ');
+            appState.trash.unshift(removed);
+            addAuditLog("حذف سجل وفد", `نقل وفد "${removed.leader}" (${formatCurrency(removed.amount)}) إلى سلة المحذوفات`);
+            saveState();
+            renderSidebarLists();
+            refreshCurrentVisibleView();
+            showToast("تم نقل السجل إلى سلة المحذوفات (يمكن استرجاعه)", "info");
+        }
+
+        function refreshCurrentVisibleView() {
+            if (!document.getElementById("view-dashboard").classList.contains("hidden")) renderDashboard();
+            if (!document.getElementById("view-coordinator-detail").classList.contains("hidden")) renderCoordinatorTable();
+            if (!document.getElementById("view-master-log").classList.contains("hidden")) renderMasterLog();
+        }
+
+        function openCoordinatorSummaryModal() {
+            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
+            if (!coord) return;
+            const list = appState.delegations.filter(d => d.coordinatorId === coord.id);
+            const sum = list.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const mems = list.reduce((s, d) => s + Number(d.count || 0), 0);
+            const dates = list.map(d => d.date).filter(Boolean).sort();
+            const period = dates.length > 0 ? `${dates[0]} إلى ${dates[dates.length - 1]}` : "لا توجد تواريخ";
+
+            const txt =
+`📌 ملخص بيانات المنسق — برنامج بغداد
+━━━━━━━━━━━━━━━━━━
+👤 المنسق: ${coord.name}
+🗓️ الفترة الزمنية: ${period}
+🚌 عدد الوفود: ${list.length}
+👥 عدد الأفراد: ${mems}
+💰 مجموع المبالغ: ${formatCurrency(sum)}
+📝 المبلغ كتابةً: ${tafqeetIQD(sum)}`;
+
+            document.getElementById("summaryCardText").textContent = txt;
+            document.getElementById("summaryCardModal").classList.remove("hidden");
+        }
+
+        function copySummaryCard() {
+            const txt = document.getElementById("summaryCardText").textContent;
+            const ta = document.createElement("textarea");
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            showToast("تم نسخ بطاقة ملخص المنسق للحافظة ✓");
+        }
+
+        /* ==========================================================================
+           8. MASTER LOG & FILTERING
+           ========================================================================== */
+        function populateFilterDropdowns() {
+            const coordOpts = `<option value="all">جميع المنسقين</option>` + appState.coordinators.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+            const provOpts = `<option value="all">جميع المحافظات</option>` + appState.lists.provinces.map(p => `<option value="${p}">${p}</option>`).join("");
+            const progOpts = `<option value="all">جميع أنواع البرامج</option>` + appState.lists.programs.map(pr => `<option value="${pr}">${pr}</option>`).join("");
+
+            ["masterFilterCoord", "repCoord"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = coordOpts; });
+            ["masterFilterProvince", "repProvince"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = provOpts; });
+            ["masterFilterProgram", "repProgram"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = progOpts; });
+        }
+
+        function filterMasterAndGo(statusKey) {
+            navigateTo("master-log");
+            document.getElementById("masterFilterStatus").value = statusKey;
+            renderMasterLog();
+        }
+
+        function resetMasterFilters() {
+            document.getElementById("masterSearchText").value = "";
+            document.getElementById("masterFilterCoord").value = "all";
+            document.getElementById("masterFilterProvince").value = "all";
+            document.getElementById("masterFilterProgram").value = "all";
+            document.getElementById("masterFilterType").value = "";
+            document.getElementById("masterFilterStatus").value = "all";
+            document.getElementById("masterDateFrom").value = "";
+            document.getElementById("masterDateTo").value = "";
+            renderMasterLog();
+        }
+
+        function getFilteredMasterRows() {
+            const txt = document.getElementById("masterSearchText").value.toLowerCase();
+            const cId = document.getElementById("masterFilterCoord").value;
+            const prov = document.getElementById("masterFilterProvince").value;
+            const prog = document.getElementById("masterFilterProgram").value;
+            const typeTxt = document.getElementById("masterFilterType").value.toLowerCase();
+            const st = document.getElementById("masterFilterStatus").value;
+            const dFrom = document.getElementById("masterDateFrom").value;
+            const dTo = document.getElementById("masterDateTo").value;
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            return appState.delegations.filter(d => {
+                if (cId !== "all" && d.coordinatorId !== cId) return false;
+                if (prov !== "all" && d.province !== prov) return false;
+                if (prog !== "all" && d.program !== prog) return false;
+                if (typeTxt && !(d.type || "").toLowerCase().includes(typeTxt)) return false;
+                if (dFrom && d.date < dFrom) return false;
+                if (dTo && d.date > dTo) return false;
+
+                const recSt = getRecordStatus(d).key;
+                if (st === "completed" && recSt !== "completed" && !d.audited) return false;
+                if (st === "incomplete" && recSt !== "incomplete") return false;
+                if (st === "no_receipt" && (d.receiptDate && d.receiptNo)) return false;
+                if (st === "upcoming" && d.date <= todayStr) return false;
+                if (st === "audited" && !d.audited) return false;
+
+                if (txt) {
+                    const hay = `${d.leader} ${getCoordinatorName(d.coordinatorId)} ${d.type} ${d.program} ${d.receiptNo} ${d.area}`.toLowerCase();
+                    if (!hay.includes(txt)) return false;
+                }
+                return true;
+            });
+        }
+
+        function renderMasterLog() {
+            const rows = getFilteredMasterRows();
+            const sum = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
+            document.getElementById("masterResultCount").textContent = rows.length;
+            document.getElementById("masterResultSum").textContent = formatCurrency(sum);
+
+            const tbody = document.getElementById("masterTableBody");
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="12" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map((d, i) => {
+                const st = getRecordStatus(d);
+                return `
+                    <tr class="${st.rowClass} hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="p-3 font-bold text-slate-400">${i + 1}</td>
+                        <td class="p-3 font-bold text-baghdad-800 dark:text-baghdad-400">${getCoordinatorName(d.coordinatorId)}</td>
+                        <td class="p-3 font-extrabold">${d.leader}</td>
+                        <td class="p-3">${d.date} (${d.day || getArabicDayName(d.date)})</td>
+                        <td class="p-3">${d.province}</td>
+                        <td class="p-3">${d.type || '-'}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || '-'}</span></td>
+                        <td class="p-3 font-bold text-center">${d.count}</td>
+                        <td class="p-3 font-black text-emerald-600">${formatCurrency(d.amount)}</td>
+                        <td class="p-3 font-mono">${d.receiptNo || '-'}</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st.badge}">${st.label}</span></td>
+                        <td class="p-3 no-print">
+                            <button onclick="openDelegationModal('${d.id}')" class="text-xs text-blue-600 hover:underline font-bold">تعديل</button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        /* ==========================================================================
+           9. REPORTS & REAL EXCEL (.XLSX) EXPORT / IMPORT
+           ========================================================================== */
+        const REPORT_COLUMNS = [
+            { key: "seq", label: "ت", default: true },
+            { key: "coordinator", label: "المنسق", default: true },
+            { key: "date", label: "التاريخ", default: true },
+            { key: "day", label: "اليوم", default: true },
+            { key: "leader", label: "مسؤول الوفد", default: true },
+            { key: "assistant", label: "المساعد", default: false },
+            { key: "province", label: "المحافظة", default: true },
+            { key: "area", label: "المنطقة", default: false },
+            { key: "count", label: "العدد", default: true },
+            { key: "rating", label: "التقييم", default: true },
+            { key: "type", label: "نوع الوفد", default: true },
+            { key: "program", label: "نوع البرنامج", default: true },
+            { key: "amount", label: "المبلغ رقماً", default: true },
+            { key: "amountWords", label: "المبلغ كتابةً", default: true },
+            { key: "receiptNo", label: "رقم الوصل", default: true },
+            { key: "receiptDate", label: "تاريخ الوصل", default: false },
+            { key: "notes", label: "الملاحظات", default: false }
+        ];
+
+        function renderReportColumnCheckboxes() {
+            const box = document.getElementById("reportColumnCheckboxes");
+            box.innerHTML = REPORT_COLUMNS.map(col => `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer">
+                    <input type="checkbox" data-col="${col.key}" ${col.default ? "checked" : ""} onchange="generateCustomReport()" class="accent-emerald-600 rounded">
+                    <span>${col.label}</span>
+                </label>
+            `).join("");
+        }
+
+        function getSelectedReportColumns() {
+            const checked = [...document.querySelectorAll("#reportColumnCheckboxes input[type=checkbox]:checked")].map(cb => cb.dataset.col);
+            return REPORT_COLUMNS.filter(c => checked.includes(c.key));
+        }
+
+        function applyReportPreset(preset) {
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            let from = "";
+            let to = "";
+            let title = "التقرير المالي والإداري الشامل";
+
+            if (preset === "today") {
+                from = today; to = today; title = `التقرير اليومي (${today})`;
+            } else if (preset === "week") {
+                const d = new Date(now); d.setDate(d.getDate() - 7);
+                from = d.toISOString().split('T')[0]; to = today; title = `التقرير الأسبوعي (${from} إلى ${to})`;
+            } else if (preset === "month") {
+                from = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+                to = today; title = `التقرير الشهري (${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')})`;
+            } else if (preset === "year") {
+                from = `${now.getFullYear()}-01-01`; to = today; title = `التقرير السنوي (${now.getFullYear()})`;
+            }
+
+            document.getElementById("repDateFrom").value = from;
+            document.getElementById("repDateTo").value = to;
+            document.getElementById("reportPreviewTitle").textContent = title;
+            generateCustomReport();
+        }
+
+        function getReportFilteredData() {
+            const dFrom = document.getElementById("repDateFrom").value;
+            const dTo = document.getElementById("repDateTo").value;
+            const cId = document.getElementById("repCoord").value;
+            const prov = document.getElementById("repProvince").value;
+            const prog = document.getElementById("repProgram").value;
+            const typeTxt = document.getElementById("repType").value.toLowerCase();
+
+            return appState.delegations.filter(d => {
+                if (dFrom && d.date < dFrom) return false;
+                if (dTo && d.date > dTo) return false;
+                if (cId !== "all" && d.coordinatorId !== cId) return false;
+                if (prov !== "all" && d.province !== prov) return false;
+                if (prog !== "all" && d.program !== prog) return false;
+                if (typeTxt && !(d.type || "").toLowerCase().includes(typeTxt)) return false;
+                return true;
+            });
+        }
+
+        function mapRowValue(d, key, index) {
+            switch (key) {
+                case "seq": return index + 1;
+                case "coordinator": return getCoordinatorName(d.coordinatorId);
+                case "date": return d.date;
+                case "day": return d.day || getArabicDayName(d.date);
+                case "leader": return d.leader;
+                case "assistant": return d.assistant || "-";
+                case "province": return d.province;
+                case "area": return d.area || "-";
+                case "count": return Number(d.count || 0);
+                case "rating": return d.rating || "-";
+                case "type": return d.type || "-";
+                case "program": return d.program || "-";
+                case "amount": return Number(d.amount || 0);
+                case "amountWords": return tafqeetIQD(d.amount);
+                case "receiptNo": return d.receiptNo || "-";
+                case "receiptDate": return d.receiptDate || "-";
+                case "notes": return d.notes || "-";
+                default: return "";
+            }
+        }
+
+        function generateCustomReport() {
+            const cols = getSelectedReportColumns();
+            const rows = getReportFilteredData();
+            const totalAmt = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const totalCnt = rows.reduce((s, d) => s + Number(d.count || 0), 0);
+
+            document.getElementById("reportPreviewSummary").textContent =
+                `عدد السجلات: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي المبالغ: ${formatCurrency(totalAmt)} (${tafqeetIQD(totalAmt)})`;
+
+            document.getElementById("reportTableHead").innerHTML =
+                `<tr>${cols.map(c => `<th class="p-2.5 border border-slate-200 dark:border-slate-700">${c.label}</th>`).join("")}</tr>`;
+
+            document.getElementById("reportTableBody").innerHTML = rows.length === 0
+                ? `<tr><td colspan="${cols.length}" class="p-6 text-center text-slate-400">لا توجد بيانات ضمن المعايير المحددة</td></tr>`
+                : rows.map((d, idx) => `
+                    <tr>${cols.map(c => {
+                        const val = mapRowValue(d, c.key, idx);
+                        const disp = c.key === "amount" ? formatCurrency(val) : val;
+                        return `<td class="p-2.5 border border-slate-100 dark:border-slate-800">${disp}</td>`;
+                    }).join("")}</tr>
+                `).join("");
+
+            document.getElementById("reportTableFoot").innerHTML = `
+                <tr>${cols.map(c => {
+                    if (c.key === "seq") return `<td class="p-2.5">الإجمالي</td>`;
+                    if (c.key === "count") return `<td class="p-2.5">${totalCnt}</td>`;
+                    if (c.key === "amount") return `<td class="p-2.5 text-emerald-700 dark:text-emerald-400">${formatCurrency(totalAmt)}</td>`;
+                    if (c.key === "amountWords") return `<td class="p-2.5 text-[11px]">${tafqeetIQD(totalAmt)}</td>`;
+                    return `<td class="p-2.5"></td>`;
+                }).join("")}</tr>
+            `;
+        }
+
+        function exportSheetXLSX(rows, fileName, sheetName) {
+            const cols = getSelectedReportColumns();
+            const aoa = [cols.map(c => c.label)];
+            let sumAmt = 0;
+            let sumCnt = 0;
+
+            rows.forEach((d, idx) => {
+                sumAmt += Number(d.amount || 0);
+                sumCnt += Number(d.count || 0);
+                aoa.push(cols.map(c => mapRowValue(d, c.key, idx)));
+            });
+
+            aoa.push(cols.map(c => {
+                if (c.key === "seq") return "الإجمالي الكلي";
+                if (c.key === "count") return sumCnt;
+                if (c.key === "amount") return sumAmt;
+                if (c.key === "amountWords") return tafqeetIQD(sumAmt);
+                return "";
+            }));
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!views'] = [{ RTL: true }];
+            ws['!cols'] = cols.map(c => ({ wch: c.key === "amountWords" ? 36 : 18 }));
+
+            const wb = XLSX.utils.book_new();
+            wb.Workbook = { Views: [{ RTL: true }] };
+            XLSX.utils.book_append_sheet(wb, ws, sheetName || "التقرير");
+            XLSX.writeFile(wb, fileName);
+            showToast(`تم تصدير ملف ${fileName} بنجاح (RTL) ✓`);
+        }
+
+        function exportCoordinatorExcel() {
+            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
+            if (!coord) return;
+            const rows = appState.delegations.filter(d => d.coordinatorId === coord.id);
+            exportSheetXLSX(rows, `سجل_المنسق_${coord.name.replace(/\s+/g, '_')}.xlsx`, "سجل المنسق");
+        }
+
+        function exportCustomReportExcel() {
+            const rows = getReportFilteredData();
+            const title = document.getElementById("reportPreviewTitle").textContent.replace(/\s+/g, '_');
+            exportSheetXLSX(rows, `${title}_برنامج_بغداد.xlsx`, "تقرير بغداد");
+        }
+
+        function openImportModal() {
+            if (!canEdit()) return showToast("ليس لديك صلاحية الاستيراد", "error");
+            pendingImportRows = [];
+            document.getElementById("excelImportFile").value = "";
+            document.getElementById("importPreviewBox").innerHTML = "";
+            document.getElementById("confirmImportBtn").disabled = true;
+            document.getElementById("importModal").classList.remove("hidden");
+        }
+
+        function previewExcelImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const data = new Uint8Array(ev.target.result);
+                const wb = XLSX.read(data, { type: 'array' });
+                const firstSheet = wb.Sheets[wb.SheetNames[0]];
+                const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+                pendingImportRows = jsonRows;
+
+                document.getElementById("importPreviewBox").innerHTML = `
+                    <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 font-bold">
+                        تم قراءة ${jsonRows.length} صف من الملف. جاهز للمعاينة والاعتماد.
+                    </div>
+                `;
+                document.getElementById("confirmImportBtn").disabled = jsonRows.length === 0;
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function confirmExcelImport() {
+            let added = 0;
+            pendingImportRows.forEach(r => {
+                const date = r["التاريخ"] || new Date().toISOString().split('T')[0];
+                const leader = String(r["مسؤول الوفد"] || r["leader"] || "").trim();
+                if (!leader) return;
+                appState.delegations.unshift({
+                    id: "d" + Date.now() + Math.random().toString(36).slice(2, 6),
+                    coordinatorId: activeCoordinatorId,
+                    date,
+                    day: getArabicDayName(date),
+                    leader,
+                    assistant: r["المساعد"] || r["مساعد مسؤول الوفد"] || "",
+                    province: r["المحافظة"] || "بغداد",
+                    area: r["المنطقة"] || "",
+                    count: Number(r["العدد"] || r["عدد الوفد"] || 1),
+                    rating: r["التقييم"] || r["تقييم الوفد"] || "جيد",
+                    type: r["نوع الوفد"] || "",
+                    program: r["نوع البرنامج"] || appState.lists.programs[0] || "برنامج عام",
+                    amount: Number(r["المبلغ رقماً"] || r["المبلغ"] || 0),
+                    receiptNo: String(r["رقم الوصل"] || ""),
+                    receiptDate: r["تاريخ الوصل"] || "",
+                    notes: r["الملاحظات"] || "مستورد من ملف Excel",
+                    audited: false,
+                    updatedBy: getCurrentUserLabel(),
+                    updatedAt: new Date().toLocaleString('ar-IQ')
+                });
+                added++;
+            });
+            addAuditLog("استيراد Excel", `استيراد ${added} سجل وفد للمنسق ${getCoordinatorName(activeCoordinatorId)}`);
+            saveState();
+            document.getElementById("importModal").classList.add("hidden");
+            renderCoordinatorTable();
+            showToast(`تم استيراد ${added} سجل بنجاح!`);
+        }
+
+        /* ==========================================================================
+           10. TRASH, SETTINGS, LISTS, BACKUP & AUDIT LOG
+           ========================================================================== */
+        function renderTrash() {
+            renderSidebarLists();
+            const tbody = document.getElementById("trashTableBody");
+            if (appState.trash.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-bold">سلة المحذوفات فارغة</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = appState.trash.map(d => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="p-3 font-bold">${d.leader}</td>
+                    <td class="p-3">${getCoordinatorName(d.coordinatorId)}</td>
+                    <td class="p-3">${d.date}</td>
+                    <td class="p-3">${d.province}</td>
+                    <td class="p-3">${d.program || "-"}</td>
+                    <td class="p-3 font-bold text-emerald-600">${formatCurrency(d.amount)}</td>
+                    <td class="p-3 text-slate-400">${d.deletedAt || "-"}</td>
+                    <td class="p-3 text-center">
+                        <button onclick="restoreFromTrash('${d.id}')" class="px-3 py-1 rounded-lg bg-baghdad-700 text-white text-xs font-bold">استرجاع</button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        function restoreFromTrash(id) {
+            const idx = appState.trash.findIndex(x => x.id === id);
+            if (idx === -1) return;
+            const [item] = appState.trash.splice(idx, 1);
+            delete item.deletedAt;
+            appState.delegations.unshift(item);
+            addAuditLog("استرجاع سجل", `استرجاع سجل الوفد "${item.leader}" من سلة المحذوفات`);
+            saveState();
+            renderTrash();
+            showToast("تم استرجاع السجل بنجاح ✓");
+        }
+
+        function emptyTrash() {
+            if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه إفراغ السلة", "error");
+            appState.trash = [];
+            addAuditLog("إفراغ السلة", "تم حذف جميع السجلات نهائياً من سلة المحذوفات");
+            saveState();
+            renderTrash();
+            showToast("تم إفراغ سلة المحذوفات");
+        }
+
+        function renderSettingsPage() {
+            document.getElementById("activeRoleSelect").value = appState.settings.currentUser;
+            document.getElementById("activeUserBadge").textContent = getCurrentUserLabel();
+            document.getElementById("lastBackupText").textContent =
+                `آخر نسخة احتياطية: ${appState.settings.lastBackup || "لم يتم الإنشاء بعد"}`;
+            renderListManagerItems();
+            renderAuditLog();
+        }
+
+        function renderListManagerItems() {
+            const cat = document.getElementById("listManagerCategory").value;
+            const items = appState.lists[cat] || [];
+            document.getElementById("listManagerItems").innerHTML = items.map((item, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                    <span>${item}</span>
+                    <button onclick="removeListOption('${cat}', ${idx})" class="text-rose-500 hover:text-rose-700 font-black">×</button>
+                </span>
+            `).join("");
+        }
+
+        function addListOption() {
+            const cat = document.getElementById("listManagerCategory").value;
+            const val = document.getElementById("newListOptionInput").value.trim();
+            if (!val) return;
+            if (!appState.lists[cat].includes(val)) {
+                appState.lists[cat].push(val);
+                addAuditLog("إدارة القوائم", `إضافة خيار "${val}" إلى القائمة`);
+                saveState();
+                renderListManagerItems();
+                showToast("تمت إضافة الخيار وتحديث القوائم");
+            }
+            document.getElementById("newListOptionInput").value = "";
+        }
+
+        function removeListOption(cat, idx) {
+            const removed = appState.lists[cat][idx];
+            appState.lists[cat].splice(idx, 1);
+            addAuditLog("إدارة القوائم", `حذف خيار "${removed}" من القائمة`);
+            saveState();
+            renderListManagerItems();
+        }
+
+        function changeActiveRole() {
+            appState.settings.currentUser = document.getElementById("activeRoleSelect").value;
+            document.getElementById("activeUserBadge").textContent = getCurrentUserLabel();
+            saveState();
+            showToast(`تم التبديل إلى: ${getCurrentUserLabel()}`);
+        }
+
+        function updatePinCode() {
+            const pin = document.getElementById("newPinInput").value.trim();
+            if (pin.length < 4) return showToast("رمز PIN يجب أن يكون 4 أرقام على الأقل", "warning");
+            appState.settings.pin = pin;
+            document.getElementById("newPinInput").value = "";
+            addAuditLog("تغيير رمز PIN", "تم تحديث رمز الحماية PIN الخاص بالنظام");
+            saveState();
+            showToast("تم تحديث رمز PIN بنجاح ✓");
+        }
+
+        function downloadBackupJSON() {
+            appState.settings.lastBackup = new Date().toLocaleString('ar-IQ');
+            saveState();
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `نسخة_احتياطية_برنامج_بغداد_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            renderSettingsPage();
+            showToast("تم تحميل النسخة الاحتياطية JSON ✓");
+        }
+
+        function restoreBackupJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!Array.isArray(parsed.coordinators) || !Array.isArray(parsed.delegations)) {
+                        return showToast("ملف النسخة الاحتياطية غير صالح", "error");
+                    }
+                    appState = parsed;
+                    addAuditLog("استعادة نسخة احتياطية", `تمت استعادة البيانات من الملف ${file.name}`);
+                    saveState();
+                    renderSettingsPage();
+                    renderSidebarLists();
+                    showToast("تمت استعادة النسخة الاحتياطية بنجاح ✓");
+                } catch (err) {
+                    showToast("خطأ أثناء قراءة ملف النسخة الاحتياطية", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetCleanDatabase() {
+            localStorage.removeItem(STORAGE_KEY);
+            initCleanDatabase();
+            navigateTo("dashboard");
+            showToast("تم تصفير قاعدة البيانات بالكامل، يمكنك إضافة المنسقين الآن", "info");
+        }
+
+        function addAuditLog(action, details) {
+            appState.auditLogs.unshift({
+                time: new Date().toLocaleString('ar-IQ'),
+                user: getCurrentUserLabel(),
+                action,
+                details
+            });
+            if (appState.auditLogs.length > 300) appState.auditLogs.pop();
+        }
+
+        function renderAuditLog() {
+            const tbody = document.getElementById("auditLogBody");
+            if (appState.auditLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400">لا توجد عمليات مسجلة بعد</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = appState.auditLogs.map(log => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td class="p-2.5 text-slate-500">${log.time}</td>
+                    <td class="p-2.5 font-bold">${log.user}</td>
+                    <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-baghdad-100 dark:bg-baghdad-900/50 text-baghdad-800 dark:text-baghdad-300 font-bold">${log.action}</span></td>
+                    <td class="p-2.5">${log.details}</td>
+                </tr>
+            `).join("");
+        }
+
+        /* ==========================================================================
+           11. PWA MANIFEST, CUSTOM ICON, SERVICE WORKER & INSTALL PROMPT
+           ========================================================================== */
+        let deferredPwaPrompt = null;
+        let swRegistrationState = "جارٍ التهيئة...";
+
+        function createBaghdadIconDataUrl(size) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
+                <defs>
+                    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#065f46"/>
+                        <stop offset="100%" stop-color="#022c22"/>
+                    </linearGradient>
+                </defs>
+                <rect width="${size}" height="${size}" rx="${Math.round(size * 0.22)}" fill="url(#bgGrad)"/>
+                <circle cx="${size * 0.5}" cy="${size * 0.46}" r="${size * 0.27}" fill="#fbbf24" fill-opacity="0.18"/>
+                <path d="M${size * 0.5} ${size * 0.2} L${size * 0.22} ${size * 0.37} L${size * 0.22} ${size * 0.43} L${size * 0.78} ${size * 0.43} L${size * 0.78} ${size * 0.37} Z" fill="#fbbf24"/>
+                <rect x="${size * 0.29}" y="${size * 0.47}" width="${size * 0.08}" height="${size * 0.25}" rx="${Math.round(size * 0.02)}" fill="#ffffff"/>
+                <rect x="${size * 0.46}" y="${size * 0.47}" width="${size * 0.08}" height="${size * 0.25}" rx="${Math.round(size * 0.02)}" fill="#ffffff"/>
+                <rect x="${size * 0.63}" y="${size * 0.47}" width="${size * 0.08}" height="${size * 0.25}" rx="${Math.round(size * 0.02)}" fill="#ffffff"/>
+                <rect x="${size * 0.2}" y="${size * 0.75}" width="${size * 0.6}" height="${size * 0.075}" rx="${Math.round(size * 0.03)}" fill="#fbbf24"/>
+            </svg>`;
+            return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.trim());
+        }
+
+        function setupDynamicPwaManifest() {
+            try {
+                const icon192 = createBaghdadIconDataUrl(192);
+                const icon512 = createBaghdadIconDataUrl(512);
+                const appleIcon = document.getElementById("pwaAppleIconLink");
+                if (appleIcon) appleIcon.href = createBaghdadIconDataUrl(180);
+
+                const startUrl = (window.location.href && window.location.href.startsWith("http"))
+                    ? window.location.href.split("#")[0]
+                    : "./";
+
+                const manifestObj = {
+                    name: "برنامج بغداد — النظام الإداري والمالي للوفود",
+                    short_name: "برنامج بغداد",
+                    description: "نظام إداري ومالي لإدارة الوفود والمنسقين والتقارير يعمل دون إنترنت",
+                    start_url: startUrl,
+                    scope: "./",
+                    display: "standalone",
+                    orientation: "any",
+                    background_color: "#047857",
+                    theme_color: "#047857",
+                    dir: "rtl",
+                    lang: "ar",
+                    categories: ["finance", "business", "productivity"],
+                    icons: [
+                        { src: icon192, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+                        { src: icon512, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const linkEl = document.getElementById("pwaManifestLink");
+                if (linkEl) linkEl.href = manifestUrl;
+            } catch (err) {
+                console.warn("PWA manifest setup skipped:", err);
+            }
+        }
+
+        function registerEmbeddedServiceWorker() {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const modeBadge = document.getElementById("pwaModeBadge");
+            if (isStandalone && modeBadge) {
+                modeBadge.textContent = "يعمل كأيقونة تطبيق مستقلة (Standalone)";
+            }
+
+            if (!("serviceWorker" in navigator)) {
+                swRegistrationState = "التخزين المحلي مفعل (المتصفح لا يدعم Service Worker)";
+                updatePwaInstallUI();
+                return;
+            }
+
+            if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+                swRegistrationState = "التخزين المحلي مفعل (يتطلب HTTPS لتفعيل Service Worker)";
+                updatePwaInstallUI();
+                return;
+            }
+
+            const swCode = `
+                const CACHE_NAME = 'baghdad-pwa-cache-v1';
+                self.addEventListener('install', (event) => {
+                    self.skipWaiting();
+                    event.waitUntil(
+                        caches.open(CACHE_NAME).then((cache) => {
+                            return cache.addAll([self.registration.scope]).catch(() => {});
+                        })
+                    );
+                });
+                self.addEventListener('activate', (event) => {
+                    event.waitUntil(
+                        caches.keys().then((keys) => Promise.all(
+                            keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+                        )).then(() => self.clients.claim())
+                    );
+                });
+                self.addEventListener('fetch', (event) => {
+                    if (event.request.method !== 'GET') return;
+                    event.respondWith(
+                        caches.match(event.request).then((cached) => {
+                            const networkFetch = fetch(event.request).then((response) => {
+                                if (response && response.status === 200 && response.type !== 'opaque') {
+                                    const copy = response.clone();
+                                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                                }
+                                return response;
+                            }).catch(() => cached);
+                            return cached || networkFetch;
+                        })
+                    );
+                });
+            `;
+
+            try {
+                const swBlob = new Blob([swCode], { type: "application/javascript" });
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl, { scope: "./" })
+                    .then(() => {
+                        swRegistrationState = "مفعّل وجاهز للعمل دون إنترنت (Offline Ready ✓)";
+                        updatePwaInstallUI();
+                    })
+                    .catch(() => {
+                        swRegistrationState = "التخزين المحلي مفعل (Offline First ✓)";
+                        updatePwaInstallUI();
+                    });
+            } catch (e) {
+                swRegistrationState = "التخزين المحلي مفعل (Offline First ✓)";
+                updatePwaInstallUI();
+            }
+        }
+
+        function updatePwaInstallUI() {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const headerBtn = document.getElementById("pwaInstallHeaderBtn");
+            const bannerBtn = document.getElementById("pwaBannerInstallBtn");
+            const modalBtn = document.getElementById("pwaModalInstallBtn");
+            const swText = document.getElementById("pwaSwStatusText");
+            const descEl = document.getElementById("pwaBannerDesc");
+
+            if (swText) swText.textContent = swRegistrationState;
+
+            const showInstallAction = Boolean(deferredPwaPrompt) && !isStandalone;
+            [headerBtn, bannerBtn, modalBtn].forEach(btn => {
+                if (!btn) return;
+                if (showInstallAction) {
+                    btn.classList.remove("hidden");
+                    btn.classList.add("inline-flex");
+                } else {
+                    btn.classList.add("hidden");
+                    btn.classList.remove("inline-flex");
+                }
+            });
+
+            if (descEl) {
+                if (isStandalone) {
+                    descEl.textContent = "أنت تستخدم «برنامج بغداد» الآن كتطبيق مثبت على جهازك مع حفظ محلي كامل للبيانات دون إنترنت.";
+                } else if (deferredPwaPrompt) {
+                    descEl.textContent = "التثبيت المباشر متاح الآن! اضغط «تثبيت التطبيق على الموبايل» لإضافة «برنامج بغداد» إلى شاشتك الرئيسية.";
+                } else {
+                    descEl.textContent = "احفظ التطبيق على شاشة أندرويد أو آيفون لتشغيله سريعاً بملء الشاشة، مع حفظ محلي فوري وتخزين تلقائي للملفات والمكتبات.";
+                }
+            }
+        }
+
+        async function triggerPwaInstall() {
+            if (!deferredPwaPrompt) {
+                openPwaGuideModal();
+                return;
+            }
+            deferredPwaPrompt.prompt();
+            const choiceResult = await deferredPwaPrompt.userChoice;
+            if (choiceResult && choiceResult.outcome === "accepted") {
+                showToast("تم بدء تثبيت «برنامج بغداد» على جهازك ✓", "success");
+            } else {
+                showToast("يمكنك تثبيت التطبيق في أي وقت من قائمة المتصفح أو دليل التثبيت", "info");
+            }
+            deferredPwaPrompt = null;
+            updatePwaInstallUI();
+        }
+
+        function openPwaGuideModal() {
+            updatePwaInstallUI();
+            document.getElementById("pwaGuideModal").classList.remove("hidden");
+            lucide.createIcons();
+        }
+
+        function closePwaGuideModal() {
+            document.getElementById("pwaGuideModal").classList.add("hidden");
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+            updatePwaInstallUI();
+            showToast("يتوفر تثبيت «برنامج بغداد» على الموبايل الآن! اضغط زر التثبيت", "info");
+        });
+
+        window.addEventListener("appinstalled", () => {
+            deferredPwaPrompt = null;
+            updatePwaInstallUI();
+            showToast("تم تثبيت «برنامج بغداد» بنجاح على الشاشة الرئيسية ✓", "success");
+        });
+
+        window.addEventListener("online", () => {
+            const st = document.getElementById("syncStatusText");
+            if (st) st.textContent = "متصل • محفوظ محلياً ومتزامن";
+            showToast("عاد الاتصال بالإنترنت، والبيانات محفوظة محلياً بالكامل", "info");
+        });
+
+        window.addEventListener("offline", () => {
+            const st = document.getElementById("syncStatusText");
+            if (st) st.textContent = "وضع دون إنترنت (Offline) • محفوظ محلياً";
+            showToast("أنت تعمل الآن دون إنترنت — جميع العمليات تُحفظ محلياً", "warning");
+        });
+
+        /* ==========================================================================
+           12. INITIALIZE APPLICATION ON LOAD
+           ========================================================================== */
+        window.onload = function () {
+            setupDynamicPwaManifest();
+            registerEmbeddedServiceWorker();
+            loadState();
+            applyTheme();
+            renderDashboard();
+            updatePwaInstallUI();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
