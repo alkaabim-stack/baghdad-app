@@ -164,25 +164,36 @@
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen">
 
-    <!-- Cloud Auth Login Screen (البريد الإلكتروني وكلمة المرور) -->
-    <div id="authLoginScreen" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+    <!-- Cloud Auth Login Screen (اسم المستخدم / البريد الإلكتروني / رقم الموبايل + استعادة كلمة المرور) -->
+    <div id="authLoginScreen" class="fixed inset-0 z-50 hidden bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 my-auto">
             <div class="text-center">
                 <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-baghdad-700 to-baghdad-900 text-amber-300 flex items-center justify-center mx-auto mb-3 shadow-lg">
                     <i data-lucide="cloud-lock" class="w-7 h-7"></i>
                 </div>
-                <h2 class="text-xl font-black font-display text-baghdad-800 dark:text-baghdad-400">تسجيل الدخول — برنامج بغداد</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">أدخل البريد الإلكتروني وكلمة المرور للوصول إلى البيانات والمزامنة السحابية</p>
+                <h2 class="text-xl font-black font-display text-baghdad-800 dark:text-baghdad-400">الحسابات والمزامنة — برنامج بغداد</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">سجّل الدخول باليوزر أو الإيميل أو رقم الموبايل، أو أنشئ حساباً جديداً</p>
             </div>
 
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
+                <button type="button" id="tabLoginMode" onclick="switchAuthMode('login')" class="py-2 rounded-lg bg-baghdad-700 text-white transition">تسجيل الدخول</button>
+                <button type="button" id="tabRegisterMode" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-slate-600 dark:text-slate-300 transition">إنشاء حساب جديد</button>
+            </div>
+
+            <!-- نموذج تسجيل الدخول (يوزر / إيميل / رقم موبايل) -->
             <form id="cloudLoginForm" onsubmit="handleCloudSignIn(event)" class="space-y-3.5">
                 <div>
-                    <label class="block text-xs font-bold mb-1">البريد الإلكتروني (اليوزر)</label>
-                    <input type="email" id="loginEmailInput" required dir="ltr" placeholder="name@example.com"
+                    <label class="block text-xs font-bold mb-1">اسم المستخدم (اليوزر) أو الإيميل أو رقم الموبايل</label>
+                    <input type="text" id="loginIdentifierInput" required placeholder="username أو name@example.com أو 077..."
                         class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-600">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">كلمة المرور (الباسورد)</label>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-bold">كلمة المرور (الباسورد)</label>
+                        <button type="button" onclick="toggleRecoveryBox(true)" class="text-[11px] font-bold text-baghdad-700 dark:text-baghdad-400 hover:underline">
+                            نسيت كلمة السر أو الإيميل أو اليوزر؟
+                        </button>
+                    </div>
                     <input type="password" id="loginPasswordInput" required dir="ltr" placeholder="••••••••"
                         class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-600">
                 </div>
@@ -191,6 +202,62 @@
                     دخول ومزامنة البيانات
                 </button>
             </form>
+
+            <!-- نموذج إنشاء حساب جديد (يوزر + إيميل + رقم موبايل + كلمة مرور) -->
+            <form id="cloudRegisterForm" onsubmit="handleCloudRegister(event)" class="space-y-3 hidden">
+                <div>
+                    <label class="block text-xs font-bold mb-1">اسم المستخدم (اليوزر) *</label>
+                    <input type="text" id="regUsernameInput" required placeholder="مثال: baghdad_coord"
+                        class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">البريد الإلكتروني (الإيميل) *</label>
+                    <input type="email" id="regEmailInput" required dir="ltr" placeholder="name@example.com"
+                        class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">رقم الموبايل *</label>
+                    <input type="tel" id="regPhoneInput" required dir="ltr" placeholder="07700000000"
+                        class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-600">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">كلمة المرور (6 أحرف أو أرقام على الأقل) *</label>
+                    <input type="password" id="regPasswordInput" required minlength="6" dir="ltr" placeholder="••••••••"
+                        class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-600">
+                </div>
+                <p id="registerErrorMsg" class="text-xs text-rose-600 font-bold hidden"></p>
+                <button type="submit" id="registerSubmitBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition shadow-lg">
+                    إنشاء الحساب وحفظ البيانات
+                </button>
+            </form>
+
+            <!-- نافذة استعادة كلمة السر / الإيميل / اليوزر داخل التطبيق -->
+            <div id="accountRecoveryBox" class="hidden p-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/35 space-y-3 text-xs">
+                <div class="flex items-center justify-between border-b border-amber-200 dark:border-amber-800 pb-2">
+                    <span class="font-extrabold text-amber-900 dark:text-amber-200">استعادة كلمة السر أو بيانات الحساب</span>
+                    <button type="button" onclick="toggleRecoveryBox(false)" class="text-slate-500 hover:text-slate-800 font-extrabold">إغلاق ×</button>
+                </div>
+                <p class="text-[11px] text-slate-600 dark:text-slate-300">أدخل أي معلومة تتذكرها (البريد الإلكتروني أو اسم المستخدم أو رقم الموبايل) لاسترجاع بيانات حسابك أو إرسال رابط تغيير كلمة السر:</p>
+                <input type="text" id="recoveryLookupInput" placeholder="اكتب الإيميل أو اليوزر أو رقم الموبايل..."
+                    class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none">
+                <div id="recoveryInfoResult" class="hidden p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-[11px] space-y-1"></div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="lookupAccountDetails()" class="flex-1 py-2 px-3 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white font-bold">
+                        استرجاع اليوزر / الإيميل
+                    </button>
+                    <button type="button" onclick="triggerPasswordRecovery()" class="flex-1 py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold">
+                        إرسال رابط كلمة السر
+                    </button>
+                </div>
+                <div id="directResetSection" class="hidden pt-2 border-t border-amber-200 dark:border-amber-800 space-y-2">
+                    <label class="block text-[11px] font-bold text-emerald-800 dark:text-emerald-300">أو عيّن كلمة مرور محلية جديدة مباشرة داخل التطبيق:</label>
+                    <div class="flex gap-2">
+                        <input type="password" id="directNewPasswordInput" minlength="6" dir="ltr" placeholder="كلمة المرور الجديدة..."
+                            class="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none">
+                        <button type="button" onclick="applyDirectLocalPasswordReset()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">حفظ</button>
+                    </div>
+                </div>
+            </div>
 
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
                 <span>المشروع: <strong class="text-baghdad-700 dark:text-baghdad-400">baghdad-program</strong></span>
@@ -321,7 +388,15 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap justify-end">
+                    <div id="topSyncIndicator" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 text-xs font-extrabold">
+                        <span id="topSyncDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span id="topSyncLabel" class="text-emerald-800 dark:text-emerald-300">متصل</span>
+                        <button type="button" id="syncNowBtn" onclick="forceSyncNow()" class="px-2.5 py-1 rounded-lg bg-baghdad-700 hover:bg-baghdad-800 text-white text-[11px] font-bold transition shadow-sm">
+                            مزامنة الآن
+                        </button>
+                    </div>
+
                     <button id="pwaInstallHeaderBtn" onclick="triggerPwaInstall()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold shadow-sm transition">
                         <i data-lucide="smartphone" class="w-4 h-4"></i>
                         <span>تثبيت التطبيق على الموبايل</span>
@@ -629,28 +704,7 @@
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-center border-collapse text-xs">
-                                <thead>
-                                    <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
-                                        <th class="p-2.5 nowrap-cell">#</th>
-                                        <th class="p-2.5 nowrap-cell">الفترة (من - إلى)</th>
-                                        <th class="p-2.5 nowrap-cell">اليوم</th>
-                                        <th class="p-2.5">مسؤول الوفد</th>
-                                        <th class="p-2.5">مساعد المسؤول</th>
-                                        <th class="p-2.5">المحاضرون وحضور كل محاضر</th>
-                                        <th class="p-2.5 nowrap-cell">حضور الجلسة</th>
-                                        <th class="p-2.5 nowrap-cell">المحافظة</th>
-                                        <th class="p-2.5">المنطقة</th>
-                                        <th class="p-2.5 nowrap-cell">العدد</th>
-                                        <th class="p-2.5 nowrap-cell">الأيام</th>
-                                        <th class="p-2.5 nowrap-cell">التقييم</th>
-                                        <th class="p-2.5">نوع الوفد</th>
-                                        <th class="p-2.5">البرنامج</th>
-                                        <th class="p-2.5 nowrap-cell">المبلغ</th>
-                                        <th class="p-2.5 nowrap-cell">تاريخ المبلغ</th>
-                                        <th class="p-2.5">الملاحظات</th>
-                                        <th class="p-2.5 no-print text-center nowrap-cell">إجراءات</th>
-                                    </tr>
-                                </thead>
+<thead id="coordinatorTableHead"></thead>
                                 <tbody id="coordinatorTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                             </table>
                         </div>
@@ -745,24 +799,7 @@
 
                     <div class="print-area bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
                         <table class="w-full text-center border-collapse text-xs">
-                            <thead>
-                                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
-                                    <th class="p-2.5 nowrap-cell">#</th>
-                                    <th class="p-2.5">اسم المنسق</th>
-                                    <th class="p-2.5">مسؤول الوفد</th>
-                                    <th class="p-2.5">المحاضرون وحضور كل محاضر</th>
-                                    <th class="p-2.5 nowrap-cell">حضور الجلسة</th>
-                                    <th class="p-2.5 nowrap-cell">الفترة (من - إلى)</th>
-                                    <th class="p-2.5 nowrap-cell">المحافظة</th>
-                                    <th class="p-2.5">نوع الوفد</th>
-                                    <th class="p-2.5">نوع البرنامج</th>
-                                    <th class="p-2.5 nowrap-cell">العدد</th>
-                                    <th class="p-2.5 nowrap-cell">الأيام</th>
-                                    <th class="p-2.5 nowrap-cell">المبلغ</th>
-                                    <th class="p-2.5 nowrap-cell">تاريخ المبلغ</th>
-                                    <th class="p-2.5 no-print">إجراء</th>
-                                </tr>
-                            </thead>
+<thead id="masterTableHead"></thead>
                             <tbody id="masterTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                         </table>
                     </div>
@@ -1425,6 +1462,43 @@
             const sumFromLecturers = clean.reduce((s, x) => s + Number(x.attendance || 0), 0);
             if (Number(del?.attendanceCount || 0) > 0) return Number(del.attendanceCount);
             return sumFromLecturers;
+        }
+
+        function getMaxLecturersCount(rows) {
+            if (!Array.isArray(rows) || rows.length === 0) return 1;
+            return Math.max(1, ...rows.map(d => normalizeLecturers(d.lecturers).length));
+        }
+
+        function getArabicOrdinalLabel(num) {
+            const ordinals = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
+            return ordinals[num - 1] || `رقم ${num}`;
+        }
+
+        function buildLecturerColumnHeaders(maxCount) {
+            const headers = [];
+            for (let i = 1; i <= maxCount; i++) {
+                const ord = getArabicOrdinalLabel(i);
+                headers.push(`المحاضر ${ord}`, `عدد حضور (${ord})`);
+            }
+            return headers;
+        }
+
+        function buildLecturerRowCells(del, maxCount) {
+            const list = normalizeLecturers(del?.lecturers);
+            const cells = [];
+            for (let i = 0; i < maxCount; i++) {
+                const item = list[i];
+                if (item) {
+                    cells.push(item.name, Number(item.attendance || 0));
+                } else {
+                    cells.push("-", 0);
+                }
+            }
+            return cells;
+        }
+
+        function getLecturersTotalAttendance(del) {
+            return normalizeLecturers(del?.lecturers).reduce((s, x) => s + Number(x.attendance || 0), 0);
         }
 
         /* ==========================================================================
@@ -2313,7 +2387,8 @@
                 document.getElementById("detailCoordMeta").textContent = "يرجى إضافة منسق أولاً";
                 document.getElementById("coordPrintTitle").textContent = "سجل وفود المنسق";
                 document.getElementById("coordLecSectionTitle").textContent = "تصدير وطباعة المحاضرين";
-                document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="18" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
+                document.getElementById("coordinatorTableHead").innerHTML = "";
+                document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="19" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
                 document.getElementById("coordinatorTotalsFooter").innerHTML = "";
                 document.getElementById("coordLecturersTablesContainer").innerHTML = "";
                 return;
@@ -2381,17 +2456,57 @@
 
             renderLecturersDualBlock("coordLecturersTablesContainer", rows);
 
+            const maxLec = getMaxLecturersCount(rows);
+            const lecHeadersHtml = buildLecturerColumnHeaders(maxLec).map((h, i) =>
+                i % 2 === 0
+                    ? `<th class="p-2.5 bg-purple-50/80 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 nowrap-cell">${h}</th>`
+                    : `<th class="p-2.5 bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 nowrap-cell">${h}</th>`
+            ).join("");
+
+            const thead = document.getElementById("coordinatorTableHead");
+            if (thead) {
+                thead.innerHTML = `
+                    <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
+                        <th class="p-2.5 nowrap-cell">#</th>
+                        <th class="p-2.5 nowrap-cell">الفترة (من - إلى)</th>
+                        <th class="p-2.5 nowrap-cell">اليوم</th>
+                        <th class="p-2.5">مسؤول الوفد</th>
+                        <th class="p-2.5">مساعد المسؤول</th>
+                        ${lecHeadersHtml}
+                        <th class="p-2.5 nowrap-cell bg-indigo-100/70 dark:bg-indigo-950/50 text-indigo-900 dark:text-indigo-200">إجمالي حضور المحاضرين</th>
+                        <th class="p-2.5 nowrap-cell">حضور الجلسة</th>
+                        <th class="p-2.5 nowrap-cell">المحافظة</th>
+                        <th class="p-2.5">المنطقة</th>
+                        <th class="p-2.5 nowrap-cell">العدد</th>
+                        <th class="p-2.5 nowrap-cell">الأيام</th>
+                        <th class="p-2.5 nowrap-cell">التقييم</th>
+                        <th class="p-2.5">نوع الوفد</th>
+                        <th class="p-2.5">البرنامج</th>
+                        <th class="p-2.5 nowrap-cell">المبلغ</th>
+                        <th class="p-2.5 nowrap-cell">تاريخ المبلغ</th>
+                        <th class="p-2.5">الملاحظات</th>
+                        <th class="p-2.5 no-print text-center nowrap-cell">إجراءات</th>
+                    </tr>
+                `;
+            }
+
+            const totalColsCount = 17 + (maxLec * 2);
             const tbody = document.getElementById("coordinatorTableBody");
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="18" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات وفود مطابقة للبحث حالياً</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${totalColsCount}" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات وفود مطابقة للبحث حالياً</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = rows.map((d, idx) => {
                 const daysVal = Number(d.days || 1);
                 const attVal = getSessionAttendanceValue(d);
+                const lecTotalAtt = getLecturersTotalAttendance(d);
                 const zeroClass = Number(d.amount) === 0 ? "row-zero-amount" : "";
-                const lecDisplay = formatLecturersDisplay(d.lecturers);
+                const lecCellsHtml = buildLecturerRowCells(d, maxLec).map((val, cIdx) =>
+                    cIdx % 2 === 0
+                        ? `<td class="p-2.5 font-bold text-purple-700 dark:text-purple-300 bg-purple-50/30 dark:bg-purple-950/15">${val}</td>`
+                        : `<td class="p-2.5 font-extrabold text-center text-indigo-700 dark:text-indigo-400 bg-indigo-50/30 dark:bg-indigo-950/15 nowrap-cell">${val}</td>`
+                ).join("");
                 const periodDisplay = formatPeriodRange(d.date, daysVal);
                 return `
                     <tr class="${zeroClass} hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
@@ -2400,7 +2515,8 @@
                         <td class="p-2.5 text-slate-500 nowrap-cell">${d.day || getArabicDayName(d.date)}</td>
                         <td class="p-2.5 font-extrabold">${d.leader}</td>
                         <td class="p-2.5 text-slate-500">${d.assistant || "-"}</td>
-                        <td class="p-2.5 font-bold text-purple-700 dark:text-purple-300">${lecDisplay}</td>
+                        ${lecCellsHtml}
+                        <td class="p-2.5 font-black text-center text-indigo-800 dark:text-indigo-300 bg-indigo-50/50 dark:bg-indigo-950/25 nowrap-cell">${lecTotalAtt}</td>
                         <td class="p-2.5 font-extrabold text-center text-indigo-700 dark:text-indigo-400 nowrap-cell">${attVal}</td>
                         <td class="p-2.5 font-bold nowrap-cell">${d.province}</td>
                         <td class="p-2.5">${d.area || "-"}</td>
@@ -2932,20 +3048,58 @@
 
             renderLecturersDualBlock("masterLecturersTablesContainer", rows);
 
+            const maxLec = getMaxLecturersCount(rows);
+            const lecHeadersHtml = buildLecturerColumnHeaders(maxLec).map((h, idx) =>
+                idx % 2 === 0
+                    ? `<th class="p-2.5 bg-purple-50/80 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 nowrap-cell">${h}</th>`
+                    : `<th class="p-2.5 bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 nowrap-cell">${h}</th>`
+            ).join("");
+
+            const mThead = document.getElementById("masterTableHead");
+            if (mThead) {
+                mThead.innerHTML = `
+                    <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
+                        <th class="p-2.5 nowrap-cell">#</th>
+                        <th class="p-2.5">اسم المنسق</th>
+                        <th class="p-2.5">مسؤول الوفد</th>
+                        ${lecHeadersHtml}
+                        <th class="p-2.5 nowrap-cell bg-indigo-100/70 dark:bg-indigo-950/50 text-indigo-900 dark:text-indigo-200">إجمالي حضور المحاضرين</th>
+                        <th class="p-2.5 nowrap-cell">حضور الجلسة</th>
+                        <th class="p-2.5 nowrap-cell">الفترة (من - إلى)</th>
+                        <th class="p-2.5 nowrap-cell">المحافظة</th>
+                        <th class="p-2.5">نوع الوفد</th>
+                        <th class="p-2.5">نوع البرنامج</th>
+                        <th class="p-2.5 nowrap-cell">العدد</th>
+                        <th class="p-2.5 nowrap-cell">الأيام</th>
+                        <th class="p-2.5 nowrap-cell">المبلغ</th>
+                        <th class="p-2.5 nowrap-cell">تاريخ المبلغ</th>
+                        <th class="p-2.5 no-print">إجراء</th>
+                    </tr>
+                `;
+            }
+
+            const totalMasterCols = 14 + (maxLec * 2);
             const tbody = document.getElementById("masterTableBody");
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="14" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${totalMasterCols}" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = rows.map((d, i) => {
                 const zeroClass = Number(d.amount) === 0 ? "row-zero-amount" : "";
+                const lecTotalAtt = getLecturersTotalAttendance(d);
+                const lecCellsHtml = buildLecturerRowCells(d, maxLec).map((val, cIdx) =>
+                    cIdx % 2 === 0
+                        ? `<td class="p-2.5 font-semibold text-purple-700 dark:text-purple-300 bg-purple-50/30 dark:bg-purple-950/15">${val}</td>`
+                        : `<td class="p-2.5 font-extrabold text-center text-indigo-700 dark:text-indigo-400 bg-indigo-50/30 dark:bg-indigo-950/15 nowrap-cell">${val}</td>`
+                ).join("");
                 return `
                     <tr class="${zeroClass} hover:bg-slate-50 dark:hover:bg-slate-800/50">
                         <td class="p-2.5 font-bold text-slate-400 nowrap-cell">${i + 1}</td>
                         <td class="p-2.5 font-bold text-baghdad-800 dark:text-baghdad-400">${getCoordinatorName(d.coordinatorId)}</td>
                         <td class="p-2.5 font-extrabold">${d.leader}</td>
-                        <td class="p-2.5 font-semibold text-purple-700 dark:text-purple-300">${formatLecturersDisplay(d.lecturers)}</td>
+                        ${lecCellsHtml}
+                        <td class="p-2.5 font-black text-center text-indigo-800 dark:text-indigo-300 bg-indigo-50/50 dark:bg-indigo-950/25 nowrap-cell">${lecTotalAtt}</td>
                         <td class="p-2.5 font-extrabold text-center text-indigo-700 dark:text-indigo-400 nowrap-cell">${getSessionAttendanceValue(d)}</td>
                         <td class="p-2.5 nowrap-cell">${formatPeriodRange(d.date, d.days)}</td>
                         <td class="p-2.5 nowrap-cell">${d.province}</td>
@@ -2983,7 +3137,8 @@
             { key: "day", label: "اليوم", default: true },
             { key: "leader", label: "مسؤول الوفد", default: true },
             { key: "assistant", label: "المساعد", default: false },
-            { key: "lecturers", label: "المحاضرون وحضور كل محاضر", default: true },
+            { key: "lecturers", label: "أعمدة المحاضرين المستقلة (اسم وحضور كل محاضر)", default: true },
+            { key: "lecturersTotalAtt", label: "إجمالي حضور المحاضرين", default: true },
             { key: "lecturersCount", label: "عدد المحاضرين", default: false },
             { key: "attendanceCount", label: "حضور الجلسة", default: true },
             { key: "province", label: "المحافظة", default: true },
@@ -3273,6 +3428,7 @@
                 case "leader": return d.leader;
                 case "assistant": return d.assistant || "-";
                 case "lecturers": return formatLecturersDisplay(d.lecturers);
+                case "lecturersTotalAtt": return getLecturersTotalAttendance(d);
                 case "lecturersCount": return lecList.length;
                 case "attendanceCount": return getSessionAttendanceValue(d);
                 case "province": return d.province;
@@ -3289,27 +3445,64 @@
             }
         }
 
+        function expandColumnsForReport(cols, rows) {
+            const maxLec = getMaxLecturersCount(rows);
+            const expanded = [];
+            cols.forEach(c => {
+                if (c.key === "lecturers") {
+                    for (let i = 1; i <= maxLec; i++) {
+                        const ord = getArabicOrdinalLabel(i);
+                        expanded.push({ key: `lec_name_${i - 1}`, label: `المحاضر ${ord}`, isLecName: true, lecIdx: i - 1 });
+                        expanded.push({ key: `lec_att_${i - 1}`, label: `عدد حضور (${ord})`, isLecAtt: true, lecIdx: i - 1 });
+                    }
+                } else {
+                    expanded.push(c);
+                }
+            });
+            return expanded;
+        }
+
+        function getExpandedCellValue(d, colObj, rowIdx) {
+            if (colObj.isLecName) {
+                const list = normalizeLecturers(d.lecturers);
+                return list[colObj.lecIdx]?.name || "-";
+            }
+            if (colObj.isLecAtt) {
+                const list = normalizeLecturers(d.lecturers);
+                return Number(list[colObj.lecIdx]?.attendance || 0);
+            }
+            return mapRowValue(d, colObj.key, rowIdx);
+        }
+
         function generateCustomReport() {
             applyOfficialHeaderToPrintAreas();
-            const cols = getSelectedReportColumns();
+            const rawCols = getSelectedReportColumns();
             const rows = getReportFilteredData();
+            const cols = expandColumnsForReport(rawCols, rows);
+
             const totalAmt = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
             const totalCnt = rows.reduce((s, d) => s + Number(d.count || 0), 0);
             const totalAtt = rows.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
+            const totalLecAtt = rows.reduce((s, d) => s + getLecturersTotalAttendance(d), 0);
             const totalDays = rows.reduce((s, d) => s + Number(d.days || 1), 0);
             const totalLec = rows.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
 
             document.getElementById("reportPreviewSummary").textContent =
-                `عدد الوفود: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي حضور الجلسات: ${totalAtt} • إجمالي الأيام: ${totalDays} • إجمالي المحاضرين: ${totalLec} • إجمالي المبالغ: ${formatCurrency(totalAmt)}`;
+                `عدد الوفود: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي حضور المحاضرين: ${totalLecAtt} • حضور الجلسات: ${totalAtt} • إجمالي الأيام: ${totalDays} • إجمالي المبالغ: ${formatCurrency(totalAmt)}`;
 
             document.getElementById("reportTableHead").innerHTML =
-                `<tr>${cols.map(c => `<th class="p-2 border border-slate-200 dark:border-slate-700">${c.label}</th>`).join("")}</tr>`;
+                `<tr>${cols.map(c => {
+                    const cls = c.isLecName ? "bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200"
+                        : c.isLecAtt ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200"
+                        : "";
+                    return `<th class="p-2 border border-slate-200 dark:border-slate-700 ${cls}">${c.label}</th>`;
+                }).join("")}</tr>`;
 
             document.getElementById("reportTableBody").innerHTML = rows.length === 0
                 ? `<tr><td colspan="${cols.length}" class="p-6 text-center text-slate-400">لا توجد بيانات ضمن المعايير المحددة</td></tr>`
                 : rows.map((d, idx) => `
                     <tr>${cols.map(c => {
-                        const val = mapRowValue(d, c.key, idx);
+                        const val = getExpandedCellValue(d, c, idx);
                         const disp = c.key === "amount" ? formatCurrency(val) : val;
                         return `<td class="p-2 border border-slate-100 dark:border-slate-800">${disp}</td>`;
                     }).join("")}</tr>
@@ -3319,6 +3512,11 @@
                 <tr>${cols.map(c => {
                     if (c.key === "seq") return `<td class="p-2">الإجمالي</td>`;
                     if (c.key === "count") return `<td class="p-2">${totalCnt}</td>`;
+                    if (c.isLecAtt) {
+                        const colLecAttSum = rows.reduce((s, d) => s + Number(normalizeLecturers(d.lecturers)[c.lecIdx]?.attendance || 0), 0);
+                        return `<td class="p-2 text-indigo-700 dark:text-indigo-400">${colLecAttSum}</td>`;
+                    }
+                    if (c.key === "lecturersTotalAtt") return `<td class="p-2 text-indigo-800 dark:text-indigo-300">${totalLecAtt}</td>`;
                     if (c.key === "attendanceCount") return `<td class="p-2 text-indigo-700 dark:text-indigo-400">${totalAtt}</td>`;
                     if (c.key === "days") return `<td class="p-2 text-amber-700 dark:text-amber-400">${totalDays}</td>`;
                     if (c.key === "lecturersCount") return `<td class="p-2 text-purple-700 dark:text-purple-400">${totalLec}</td>`;
@@ -3418,24 +3616,28 @@
             if (typeof XLSX === "undefined") return showToast("مكتبة الإكسل غير محمّلة بعد؛ تأكد من اتصال الإنترنت وحدّث الصفحة", "error");
             if (!rows || rows.length === 0) return showToast("لا توجد سجلات وفود لتصديرها في هذه الفترة!", "warning");
 
-            let cols = getSelectedReportColumns();
-            if (!cols || cols.length === 0) cols = REPORT_COLUMNS.filter(c => c.default);
+            let rawCols = getSelectedReportColumns();
+            if (!rawCols || rawCols.length === 0) rawCols = REPORT_COLUMNS.filter(c => c.default);
+            const cols = expandColumnsForReport(rawCols, rows);
 
             const headers = cols.map(c => c.label);
-            let sumAmt = 0, sumCnt = 0, sumAtt = 0, sumDays = 0, sumLec = 0;
+            let sumAmt = 0, sumCnt = 0, sumAtt = 0, sumLecAtt = 0, sumDays = 0, sumLec = 0;
 
             const dataRows = rows.map((d, idx) => {
                 sumAmt += Number(d.amount || 0);
                 sumCnt += Number(d.count || 0);
                 sumAtt += getSessionAttendanceValue(d);
+                sumLecAtt += getLecturersTotalAttendance(d);
                 sumDays += Number(d.days || 1);
                 sumLec += extractLecturerNames(d.lecturers).length;
-                return cols.map(c => mapRowValue(d, c.key, idx));
+                return cols.map(c => getExpandedCellValue(d, c, idx));
             });
 
             const totalRow = cols.map(c => {
                 if (c.key === "seq") return "الإجمالي الكلي";
                 if (c.key === "count") return sumCnt;
+                if (c.isLecAtt) return rows.reduce((s, d) => s + Number(normalizeLecturers(d.lecturers)[c.lecIdx]?.attendance || 0), 0);
+                if (c.key === "lecturersTotalAtt") return sumLecAtt;
                 if (c.key === "attendanceCount") return sumAtt;
                 if (c.key === "days") return sumDays;
                 if (c.key === "lecturersCount") return sumLec;
@@ -3445,7 +3647,7 @@
 
             const ws = XLSX.utils.aoa_to_sheet([]);
             ws["!views"] = [{ RTL: true }];
-            ws["!cols"] = cols.map(c => ({ wch: c.key === "lecturers" || c.key === "period" || c.key === "notes" ? 32 : 18 }));
+            ws["!cols"] = cols.map(c => ({ wch: c.isLecName || c.key === "period" || c.key === "notes" ? 28 : 16 }));
 
             const mainTitle = customTitle || (document.getElementById("reportPreviewTitle")?.textContent || "تقرير وفود برنامج بغداد");
             appendStyledTableToSheet(ws, 0, mainTitle, headers, dataRows, totalRow);
@@ -3922,10 +4124,15 @@
 
             window.addEventListener("online", () => {
                 updatePwaStatusText();
-                showToast("عاد الاتصال بالإنترنت ✓", "info");
+                setSyncIndicatorState("online");
+                if (window.FirebaseCloud?.pushState) {
+                    window.FirebaseCloud.pushState(appState);
+                }
+                showToast("عاد الاتصال بالإنترنت وتمت مزامنة البيانات ✓", "info");
             });
             window.addEventListener("offline", () => {
                 updatePwaStatusText();
+                setSyncIndicatorState("offline");
                 showToast("أنت الآن في وضع عدم الاتصال — يتم الحفظ محلياً تلقائياً", "warning");
             });
         }
@@ -3945,11 +4152,57 @@
         /* ==========================================================================
            12. INITIALIZATION
            ========================================================================== */
+        function setSyncIndicatorState(state) {
+            const dot = document.getElementById("topSyncDot");
+            const label = document.getElementById("topSyncLabel");
+            const box = document.getElementById("topSyncIndicator");
+            if (!dot || !label) return;
+
+            if (!navigator.onLine || state === "offline") {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+                label.className = "text-rose-700 dark:text-rose-300";
+                label.textContent = "وضع أوفلاين";
+                if (box) box.className = "flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50/90 dark:bg-rose-950/40 text-xs font-extrabold";
+            } else if (state === "syncing") {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping";
+                label.className = "text-amber-700 dark:text-amber-300";
+                label.textContent = "جارٍ المزامنة";
+                if (box) box.className = "flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 text-xs font-extrabold";
+            } else {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+                label.className = "text-emerald-800 dark:text-emerald-300";
+                label.textContent = "متصل";
+                if (box) box.className = "flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 text-xs font-extrabold";
+            }
+        }
+
+        async function forceSyncNow() {
+            if (!navigator.onLine) {
+                setSyncIndicatorState("offline");
+                showToast("وضع أوفلاين: البيانات محفوظة محلياً وستُزامَن تلقائياً عند توفر الإنترنت", "warning");
+                return;
+            }
+            setSyncIndicatorState("syncing");
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            try {
+                if (window.FirebaseCloud?.syncNow) {
+                    await window.FirebaseCloud.syncNow(appState);
+                }
+                refreshCurrentVisibleView();
+                setSyncIndicatorState("online");
+                showToast("تمت المزامنة الفورية بنجاح ✓");
+            } catch (e) {
+                setSyncIndicatorState("online");
+                showToast("تم الحفظ محلياً؛ تعذر الوصول للسحابة حالياً", "warning");
+            }
+        }
+
         window.addEventListener("DOMContentLoaded", () => {
             loadState();
             applyTheme();
             setupPwaManifestAndServiceWorker();
             syncPwaInstallButtonsVisibility();
+            setSyncIndicatorState(navigator.onLine ? "online" : "offline");
             activeCoordinatorId = appState.coordinators[0]?.id || null;
             navigateTo("dashboard");
             lucide.createIcons();
@@ -3959,8 +4212,26 @@
     <!-- Firebase Cloud Auth & Firestore Sync Module (baghdad-program) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+        import {
+            getAuth,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            sendPasswordResetEmail,
+            updateProfile,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            getDoc,
+            getDocs,
+            collection,
+            query,
+            where,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDVnu9bM8mMNG8v6ld2pPKxCPaBwGxm6iQ",
@@ -3977,18 +4248,86 @@
         const db = getFirestore(app);
 
         let currentCloudUser = null;
+        let currentUserProfile = null;
         let unsubscribeDoc = null;
         let pushTimer = null;
+        let lastMatchedRecoveryAccount = null;
 
+        const LOCAL_PROFILES_KEY = "baghdad_program_user_profiles_v1";
         const CLOUD_DOC_REF = doc(db, "baghdadProgramData", "sharedWorkspace");
+
+        function getLocalProfiles() {
+            try {
+                return JSON.parse(localStorage.getItem(LOCAL_PROFILES_KEY) || "[]");
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function saveLocalProfile(profile) {
+            const list = getLocalProfiles();
+            const idx = list.findIndex(p =>
+                (profile.email && p.email?.toLowerCase() === profile.email.toLowerCase()) ||
+                (profile.username && p.username?.toLowerCase() === profile.username.toLowerCase())
+            );
+            if (idx >= 0) list[idx] = { ...list[idx], ...profile };
+            else list.push(profile);
+            localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(list));
+        }
+
+        function normalizePhone(ph) {
+            return String(ph || "").replace(/[\s\-()]+/g, "").trim();
+        }
+
+        async function resolveAccountByIdentifier(identifierRaw) {
+            const qStr = String(identifierRaw || "").trim();
+            const qLower = qStr.toLowerCase();
+            const qPhone = normalizePhone(qStr);
+            if (!qStr) return null;
+
+            // 1. Check local cached profiles first
+            const localMatch = getLocalProfiles().find(p =>
+                (p.email && p.email.toLowerCase() === qLower) ||
+                (p.username && p.username.toLowerCase() === qLower) ||
+                (qPhone && p.phone && normalizePhone(p.phone) === qPhone)
+            );
+            if (localMatch && !navigator.onLine) return localMatch;
+
+            // 2. Query Firestore userDirectory if online
+            if (navigator.onLine) {
+                try {
+                    const colRef = collection(db, "baghdadUsersDirectory");
+                    if (qStr.includes("@")) {
+                        const snap = await getDocs(query(colRef, where("emailLower", "==", qLower)));
+                        if (!snap.empty) return snap.docs[0].data();
+                    }
+                    const snapUser = await getDocs(query(colRef, where("usernameLower", "==", qLower)));
+                    if (!snapUser.empty) return snapUser.docs[0].data();
+
+                    if (qPhone) {
+                        const snapPhone = await getDocs(query(colRef, where("phoneNormalized", "==", qPhone)));
+                        if (!snapPhone.empty) return snapPhone.docs[0].data();
+                    }
+                } catch (err) {
+                    console.warn("Directory lookup notice:", err?.message || err);
+                }
+            }
+
+            if (localMatch) return localMatch;
+            if (qStr.includes("@")) return { email: qStr, username: qStr.split("@")[0], phone: "" };
+            return null;
+        }
 
         function updateAuthUi() {
             const emailEl = document.getElementById("cloudAccountEmail");
             const btnEl = document.getElementById("cloudAuthActionBtn");
-            if (currentCloudUser) {
+            if (currentCloudUser || currentUserProfile) {
+                const label = currentUserProfile?.username
+                    ? `${currentUserProfile.username} (${currentUserProfile.phone || currentCloudUser?.email || ""})`
+                    : (currentCloudUser?.email || currentUserProfile?.email || "حساب متصل");
                 if (emailEl) {
-                    emailEl.textContent = currentCloudUser.email || "حساب سحابي";
-                    emailEl.title = currentCloudUser.email || "";
+                    emailEl.textContent = label;
+                    emailEl.title = label;
                 }
                 if (btnEl) btnEl.textContent = "خروج";
             } else {
@@ -4007,15 +4346,25 @@
             }
             if (!currentCloudUser) return;
 
-            unsubscribeDoc = onSnapshot(CLOUD_DOC_REF, (snap) => {
+            setSyncIndicatorState("syncing");
+            unsubscribeDoc = onSnapshot(CLOUD_DOC_REF, { includeMetadataChanges: true }, (snap) => {
+                if (snap.metadata?.fromCache && !navigator.onLine) {
+                    setSyncIndicatorState("offline");
+                } else if (snap.metadata?.hasPendingWrites) {
+                    setSyncIndicatorState("syncing");
+                } else {
+                    setSyncIndicatorState("online");
+                }
+
                 if (!snap.exists()) {
                     setDoc(CLOUD_DOC_REF, {
                         stateJson: JSON.stringify(appState),
                         updatedAt: new Date().toISOString(),
-                        updatedBy: currentCloudUser.email || "user"
+                        updatedBy: currentUserProfile?.username || currentCloudUser.email || "user"
                     }).catch(() => {});
                     return;
                 }
+
                 const data = snap.data();
                 if (!data?.stateJson) return;
                 try {
@@ -4029,11 +4378,14 @@
                         : (appState.coordinators[0]?.id || null);
                     refreshCurrentVisibleView();
                     suppressRemoteSync = false;
+                    const statusEl = document.getElementById("syncStatusText");
+                    if (statusEl) statusEl.textContent = "محدث لحظياً ✓";
                 } catch (err) {
                     suppressRemoteSync = false;
                 }
             }, (err) => {
                 console.warn("Firestore listener notice:", err?.message || err);
+                setSyncIndicatorState(navigator.onLine ? "online" : "offline");
             });
         }
 
@@ -4041,35 +4393,232 @@
             isAuthenticated: () => Boolean(currentCloudUser),
             pushState: (stateObj) => {
                 if (!currentCloudUser) return;
+                setSyncIndicatorState("syncing");
                 clearTimeout(pushTimer);
                 pushTimer = setTimeout(() => {
                     setDoc(CLOUD_DOC_REF, {
                         stateJson: JSON.stringify(stateObj),
                         updatedAt: new Date().toISOString(),
-                        updatedBy: currentCloudUser.email || "user"
+                        updatedBy: currentUserProfile?.username || currentCloudUser.email || "user"
                     }).then(() => {
+                        setSyncIndicatorState("online");
                         const statusEl = document.getElementById("syncStatusText");
                         if (statusEl) statusEl.textContent = "متزامن سحابياً ✓";
                     }).catch((err) => {
                         console.warn("Cloud push warning:", err?.message || err);
+                        setSyncIndicatorState(navigator.onLine ? "online" : "offline");
                     });
-                }, 350);
+                }, 300);
+            },
+            syncNow: async (stateObj) => {
+                if (!currentCloudUser) return;
+                await setDoc(CLOUD_DOC_REF, {
+                    stateJson: JSON.stringify(stateObj),
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: currentUserProfile?.username || currentCloudUser.email || "user"
+                });
+                const snap = await getDoc(CLOUD_DOC_REF);
+                if (snap.exists() && snap.data()?.stateJson) {
+                    suppressRemoteSync = true;
+                    hydrateAppState(JSON.parse(snap.data().stateJson));
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                    suppressRemoteSync = false;
+                }
+            }
+        };
+
+        window.switchAuthMode = function (mode) {
+            const loginForm = document.getElementById("cloudLoginForm");
+            const regForm = document.getElementById("cloudRegisterForm");
+            const tabLogin = document.getElementById("tabLoginMode");
+            const tabReg = document.getElementById("tabRegisterMode");
+            document.getElementById("loginErrorMsg").classList.add("hidden");
+            document.getElementById("registerErrorMsg").classList.add("hidden");
+
+            if (mode === "register") {
+                loginForm.classList.add("hidden");
+                regForm.classList.remove("hidden");
+                tabReg.className = "py-2 rounded-lg bg-baghdad-700 text-white transition";
+                tabLogin.className = "py-2 rounded-lg text-slate-600 dark:text-slate-300 transition";
+            } else {
+                regForm.classList.add("hidden");
+                loginForm.classList.remove("hidden");
+                tabLogin.className = "py-2 rounded-lg bg-baghdad-700 text-white transition";
+                tabReg.className = "py-2 rounded-lg text-slate-600 dark:text-slate-300 transition";
+            }
+        };
+
+        window.toggleRecoveryBox = function (show) {
+            const box = document.getElementById("accountRecoveryBox");
+            if (!box) return;
+            if (show) {
+                box.classList.remove("hidden");
+                const prefill = document.getElementById("loginIdentifierInput")?.value.trim();
+                if (prefill) document.getElementById("recoveryLookupInput").value = prefill;
+            } else {
+                box.classList.add("hidden");
+            }
+        };
+
+        window.lookupAccountDetails = async function () {
+            const queryVal = document.getElementById("recoveryLookupInput").value.trim();
+            const resBox = document.getElementById("recoveryInfoResult");
+            const directSec = document.getElementById("directResetSection");
+            if (!queryVal) {
+                showToast("أدخل الإيميل أو اليوزر أو رقم الموبايل أولاً", "warning");
+                return;
+            }
+            const found = await resolveAccountByIdentifier(queryVal);
+            resBox.classList.remove("hidden");
+            if (found) {
+                lastMatchedRecoveryAccount = found;
+                resBox.innerHTML = `
+                    <div class="text-emerald-700 dark:text-emerald-400 font-extrabold">تم العثور على الحساب المطابق:</div>
+                    <div>• اسم المستخدم (اليوزر): <strong>${found.username || "-"}</strong></div>
+                    <div>• البريد الإلكتروني: <strong dir="ltr">${found.email || "-"}</strong></div>
+                    <div>• رقم الموبايل: <strong dir="ltr">${found.phone || "-"}</strong></div>
+                `;
+                if (document.getElementById("loginIdentifierInput") && found.email) {
+                    document.getElementById("loginIdentifierInput").value = found.email;
+                }
+                directSec.classList.remove("hidden");
+            } else {
+                lastMatchedRecoveryAccount = null;
+                directSec.classList.add("hidden");
+                resBox.innerHTML = `<div class="text-rose-600 font-bold">لم يتم العثور على حساب مطابق لهذا الإدخال؛ تأكد من كتابة الإيميل أو اليوزر أو رقم الموبايل الصحيح.</div>`;
+            }
+        };
+
+        window.triggerPasswordRecovery = async function () {
+            const queryVal = document.getElementById("recoveryLookupInput").value.trim();
+            if (!queryVal) {
+                showToast("أدخل البريد الإلكتروني أو اليوزر أو رقم الموبايل", "warning");
+                return;
+            }
+            const found = await resolveAccountByIdentifier(queryVal);
+            const targetEmail = found?.email || (queryVal.includes("@") ? queryVal : "");
+            if (!targetEmail) {
+                showToast("لم يتم العثور على بريد إلكتروني مرتبط بهذا الحساب", "error");
+                return;
+            }
+            try {
+                await sendPasswordResetEmail(auth, targetEmail);
+                const resBox = document.getElementById("recoveryInfoResult");
+                resBox.classList.remove("hidden");
+                resBox.innerHTML = `<div class="text-emerald-700 dark:text-emerald-400 font-extrabold">تم إرسال رابط إعادة تعيين كلمة المرور إلى البريد الإلكتروني: <span dir="ltr">${targetEmail}</span> ✓</div>`;
+                showToast("تم إرسال رابط استعادة كلمة السر إلى بريدك الإلكتروني ✓");
+            } catch (err) {
+                showToast("تعذر إرسال رابط البريد: " + (err?.message || "تحقق من اتصال الإنترنت"), "error");
+            }
+        };
+
+        window.applyDirectLocalPasswordReset = function () {
+            const newPass = document.getElementById("directNewPasswordInput").value;
+            if (!newPass || newPass.length < 6) {
+                showToast("كلمة المرور الجديدة يجب أن تكون 6 أحرف أو أرقام على الأقل", "warning");
+                return;
+            }
+            if (!lastMatchedRecoveryAccount) return;
+            saveLocalProfile({ ...lastMatchedRecoveryAccount, localPassword: newPass });
+            document.getElementById("directNewPasswordInput").value = "";
+            showToast("تم تحديث كلمة المرور المحلية للحساب بنجاح ✓");
+        };
+
+        window.handleCloudRegister = async function (e) {
+            e.preventDefault();
+            const username = document.getElementById("regUsernameInput").value.trim();
+            const email = document.getElementById("regEmailInput").value.trim();
+            const phone = document.getElementById("regPhoneInput").value.trim();
+            const password = document.getElementById("regPasswordInput").value;
+            const errEl = document.getElementById("registerErrorMsg");
+            const btn = document.getElementById("registerSubmitBtn");
+
+            errEl.classList.add("hidden");
+            btn.disabled = true;
+            btn.textContent = "جاري إنشاء الحساب...";
+
+            const profileRecord = {
+                username,
+                usernameLower: username.toLowerCase(),
+                email,
+                emailLower: email.toLowerCase(),
+                phone,
+                phoneNormalized: normalizePhone(phone),
+                localPassword: password,
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(cred.user, { displayName: username }).catch(() => {});
+                await setDoc(doc(db, "baghdadUsersDirectory", cred.user.uid), {
+                    uid: cred.user.uid,
+                    username,
+                    usernameLower: username.toLowerCase(),
+                    email,
+                    emailLower: email.toLowerCase(),
+                    phone,
+                    phoneNormalized: normalizePhone(phone),
+                    updatedAt: new Date().toISOString()
+                });
+                saveLocalProfile({ ...profileRecord, uid: cred.user.uid });
+                currentUserProfile = profileRecord;
+                updateAuthUi();
+                document.getElementById("authLoginScreen").classList.add("hidden");
+                showToast(`تم إنشاء حساب "${username}" وربطه بالسحابة بنجاح ✓`);
+            } catch (err) {
+                errEl.textContent = "تعذر إنشاء الحساب: " + (err?.message || "تأكد من صحة البيانات");
+                errEl.classList.remove("hidden");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "إنشاء الحساب وحفظ البيانات";
             }
         };
 
         window.handleCloudSignIn = async function (e) {
             e.preventDefault();
-            const email = document.getElementById("loginEmailInput").value.trim();
+            const identifier = document.getElementById("loginIdentifierInput").value.trim();
             const password = document.getElementById("loginPasswordInput").value;
             const errEl = document.getElementById("loginErrorMsg");
             const btn = document.getElementById("loginSubmitBtn");
 
             errEl.classList.add("hidden");
             btn.disabled = true;
-            btn.textContent = "جاري الدخول...";
+            btn.textContent = "جاري التحقق والدخول...";
 
             try {
-                await signInWithEmailAndPassword(auth, email, password);
+                const resolved = await resolveAccountByIdentifier(identifier);
+                const emailToUse = resolved?.email || (identifier.includes("@") ? identifier : "");
+
+                if (!emailToUse) {
+                    throw new Error("لم يتم العثور على حساب بهذا اليوزر أو رقم الموبايل");
+                }
+
+                // Offline local fallback login if internet is disconnected
+                if (!navigator.onLine && resolved?.localPassword && resolved.localPassword === password) {
+                    currentUserProfile = resolved;
+                    updateAuthUi();
+                    setSyncIndicatorState("offline");
+                    document.getElementById("authLoginScreen").classList.add("hidden");
+                    showToast("تم الدخول محلياً (وضع أوفلاين) ✓", "info");
+                    return;
+                }
+
+                const cred = await signInWithEmailAndPassword(auth, emailToUse, password);
+                const dirSnap = await getDoc(doc(db, "baghdadUsersDirectory", cred.user.uid)).catch(() => null);
+                const fullProfile = dirSnap?.exists()
+                    ? dirSnap.data()
+                    : {
+                        uid: cred.user.uid,
+                        username: resolved?.username || cred.user.displayName || emailToUse.split("@")[0],
+                        email: emailToUse,
+                        phone: resolved?.phone || ""
+                    };
+
+                saveLocalProfile({ ...fullProfile, localPassword: password });
+                currentUserProfile = fullProfile;
+                updateAuthUi();
+
                 const snap = await getDoc(CLOUD_DOC_REF);
                 if (snap.exists() && snap.data()?.stateJson) {
                     suppressRemoteSync = true;
@@ -4079,10 +4628,11 @@
                     suppressRemoteSync = false;
                 }
                 document.getElementById("authLoginScreen").classList.add("hidden");
-                showToast("تم تسجيل الدخول ومزامنة البيانات بنجاح ✓");
+                setSyncIndicatorState("online");
+                showToast("تم تسجيل الدخول والمزامنة الفورية بنجاح ✓");
                 refreshCurrentVisibleView();
             } catch (err) {
-                errEl.textContent = "تعذر تسجيل الدخول: تأكد من البريد الإلكتروني وكلمة المرور وتفعيل Email/Password في Firebase.";
+                errEl.textContent = "تعذر تسجيل الدخول: تأكد من اليوزر/الإيميل/الموبايل وكلمة المرور.";
                 errEl.classList.remove("hidden");
             } finally {
                 btn.disabled = false;
@@ -4092,31 +4642,51 @@
 
         window.continueOfflineLocalMode = function () {
             document.getElementById("authLoginScreen").classList.add("hidden");
-            showToast("تم الدخول بالوضع المحلي (بدون مزامنة سحابية حالياً)", "info");
+            setSyncIndicatorState(navigator.onLine ? "online" : "offline");
+            showToast("تم الدخول بالوضع المحلي", "info");
         };
 
         window.handleCloudSignOutOrLogin = async function () {
-            if (currentCloudUser) {
+            if (currentCloudUser || currentUserProfile) {
                 await signOut(auth).catch(() => {});
                 if (unsubscribeDoc) {
                     unsubscribeDoc();
                     unsubscribeDoc = null;
                 }
                 currentCloudUser = null;
+                currentUserProfile = null;
                 updateAuthUi();
+                switchAuthMode("login");
+                toggleRecoveryBox(false);
                 document.getElementById("authLoginScreen").classList.remove("hidden");
             } else {
                 document.getElementById("loginErrorMsg").classList.add("hidden");
+                switchAuthMode("login");
+                toggleRecoveryBox(false);
                 document.getElementById("authLoginScreen").classList.remove("hidden");
             }
         };
 
-        onAuthStateChanged(auth, (user) => {
+        onAuthStateChanged(auth, async (user) => {
             currentCloudUser = user || null;
-            updateAuthUi();
             if (currentCloudUser) {
+                const dirSnap = await getDoc(doc(db, "baghdadUsersDirectory", currentCloudUser.uid)).catch(() => null);
+                if (dirSnap?.exists()) {
+                    currentUserProfile = dirSnap.data();
+                    saveLocalProfile(currentUserProfile);
+                } else {
+                    const cached = getLocalProfiles().find(p => p.email?.toLowerCase() === currentCloudUser.email?.toLowerCase());
+                    currentUserProfile = cached || {
+                        username: currentCloudUser.displayName || currentCloudUser.email?.split("@")[0],
+                        email: currentCloudUser.email,
+                        phone: ""
+                    };
+                }
+                updateAuthUi();
                 document.getElementById("authLoginScreen").classList.add("hidden");
                 attachRealtimeListener();
+            } else {
+                updateAuthUi();
             }
         });
     </script>
