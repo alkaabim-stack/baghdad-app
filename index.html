@@ -57,9 +57,13 @@
         ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
 
+        .nowrap-cell {
+            white-space: nowrap;
+        }
+
         @page {
             size: A4 landscape;
-            margin: 8mm;
+            margin: 6mm;
         }
 
         @media print {
@@ -80,7 +84,7 @@
             body {
                 background: #fff !important;
                 color: #000 !important;
-                font-size: 9.5px !important;
+                font-size: 8.5px !important;
                 direction: rtl !important;
             }
             .print-area {
@@ -94,15 +98,19 @@
                 border-collapse: collapse !important;
                 width: 100% !important;
                 table-layout: auto !important;
-                white-space: normal !important;
-                font-size: 9px !important;
+                font-size: 8px !important;
             }
             th, td {
-                border: 1px solid #333 !important;
+                border: 1px solid #475569 !important;
                 padding: 3px 4px !important;
                 color: #000 !important;
                 white-space: normal !important;
-                word-break: break-word !important;
+                word-break: normal !important;
+                overflow-wrap: break-word !important;
+                vertical-align: middle !important;
+            }
+            th.nowrap-cell, td.nowrap-cell {
+                white-space: nowrap !important;
             }
             thead { display: table-header-group; }
             tr { break-inside: avoid; page-break-inside: avoid; }
@@ -179,7 +187,7 @@
                     </button>
 
                     <!-- Quick Coordinators Sublist -->
-                    <div id="sidebarCoordList" class="pr-6 pl-2 space-y-1 my-1"></div>
+                    <div id="sidebarCoordList" class="pr-6 pl-2 space-y-1 my-1 max-h-48 overflow-y-auto"></div>
 
                     <button onclick="navigateTo('master-log')" data-nav="master-log" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
                         <i data-lucide="table-properties" class="w-4 h-4"></i>
@@ -316,14 +324,15 @@
                         <!-- Total Delegations & Members -->
                         <div onclick="filterMasterAndGo('all')" class="cursor-pointer group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-blue-500 transition shadow-sm">
                             <div class="flex items-center justify-between mb-3">
-                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي الوفود والأفراد</span>
+                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي الوفود والحضور</span>
                                 <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-400 flex items-center justify-center group-hover:scale-105 transition">
                                     <i data-lucide="user-check" class="w-5 h-5"></i>
                                 </div>
                             </div>
-                            <div class="flex items-baseline gap-2">
+                            <div class="flex items-baseline gap-2 flex-wrap">
                                 <span id="kpiTotalDelegations" class="text-2xl font-black font-display text-blue-700 dark:text-blue-400">0 وفد</span>
-                                <span id="kpiTotalMembers" class="text-sm font-bold text-slate-500">(0 فرد)</span>
+                                <span id="kpiTotalMembers" class="text-xs font-bold text-slate-500">(0 فرد)</span>
+                                <span id="kpiTotalAttendance" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">(0 حضور)</span>
                             </div>
                             <p class="text-[11px] text-slate-500 mt-1">اضغط لعرض التفاصيل في سجل المتابعة</p>
                         </div>
@@ -336,9 +345,9 @@
                                     <i data-lucide="mic" class="w-5 h-5"></i>
                                 </div>
                             </div>
-                            <div class="flex items-baseline gap-2">
+                            <div class="flex items-baseline gap-2 flex-wrap">
                                 <span id="kpiTotalDays" class="text-2xl font-black font-display text-amber-700 dark:text-amber-400">0 يوم</span>
-                                <span id="kpiTotalLecturers" class="text-sm font-bold text-slate-500">(0 محاضر)</span>
+                                <span id="kpiTotalLecturers" class="text-xs font-bold text-slate-500">(0 محاضر)</span>
                             </div>
                             <p id="kpiZeroAmountCount" class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">0 سجلات بمبلغ صفري</p>
                         </div>
@@ -357,6 +366,32 @@
                             </div>
                             <p class="text-[11px] text-slate-500 mt-1">اضغط لاستعراض الوفود القادمة</p>
                         </div>
+                    </div>
+
+                    <!-- Annual Comprehensive Statistics & Coordinators Export Box -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 no-print">
+                        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                            <div>
+                                <h3 class="font-display font-extrabold text-base flex items-center gap-2 text-baghdad-800 dark:text-baghdad-400">
+                                    <i data-lucide="award" class="w-5 h-5 text-amber-500"></i>
+                                    <span>إحصائية نهائية للسنة لكل الوفود</span>
+                                </h3>
+                                <p class="text-xs text-slate-500">تشمل المنسقين، الوفود، العدد الإجمالي لكل الوفود، المحاضرين الفريدين (بدون تكرار الاسم)، وعدد الجلسات</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="text-xs font-bold text-slate-600 dark:text-slate-300">السنة:</label>
+                                <select id="annualStatsYearSelect" onchange="renderAnnualStatsBox()" class="px-3 py-1.5 text-xs font-extrabold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></select>
+                                <button onclick="exportCoordinatorsNamesExcel()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-bold shadow-sm transition">
+                                    <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                                    <span>تصدير أسماء المنسقين</span>
+                                </button>
+                                <button onclick="exportAnnualStatsExcel()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                                    <span>تصدير الإحصائية السنوية Excel</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="annualStatsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
                     </div>
 
                     <!-- Monthly Comparison & Custom Period Comparison -->
@@ -420,12 +455,15 @@
 
                     <!-- Coordinators Quick Cards Overview -->
                     <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm no-print">
-                        <div class="flex items-center justify-between mb-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <h3 class="font-display font-extrabold text-base flex items-center gap-2">
                                 <i data-lucide="users" class="w-5 h-5 text-baghdad-600"></i>
                                 <span>ملخص المنسقين (اضغط لفتح صفحة المنسق)</span>
                             </h3>
-                            <button onclick="navigateTo('coordinators')" class="text-xs font-bold text-baghdad-700 dark:text-baghdad-400 hover:underline">إدارة الكل ←</button>
+                            <div class="flex items-center gap-3">
+                                <button onclick="exportCoordinatorsNamesExcel()" class="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline">تصدير أسماء المنسقين</button>
+                                <button onclick="navigateTo('coordinators')" class="text-xs font-bold text-baghdad-700 dark:text-baghdad-400 hover:underline">إدارة الكل ←</button>
+                            </div>
                         </div>
                         <div id="dashboardCoordinatorsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
                     </div>
@@ -438,12 +476,25 @@
                     <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
                         <div>
                             <h3 class="font-display font-extrabold text-lg">قائمة المنسقين</h3>
-                            <p class="text-xs text-slate-500">إضافة عدد غير محدود من المنسقين، تعديل بياناتهم، أو فتح سجل كل منسق</p>
+                            <p class="text-xs text-slate-500">إضافة عدد غير محدود من المنسقين، البحث بينهم، تصدير أسمائهم، أو فتح سجل كل منسق</p>
                         </div>
-                        <button onclick="openCoordinatorModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-sm font-bold shadow">
-                            <i data-lucide="user-plus" class="w-4 h-4"></i>
-                            <span>إضافة منسق جديد</span>
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="exportCoordinatorsNamesExcel()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>تصدير أسماء المنسقين</span>
+                            </button>
+                            <button onclick="openCoordinatorModal()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-sm font-bold shadow">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                <span>إضافة منسق جديد</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 absolute right-3.5 top-3 text-slate-400"></i>
+                            <input type="text" id="coordListSearchInput" oninput="renderCoordinatorsPage()" placeholder="ابحث عن منسق بالاسم أو رقم الهاتف..." class="w-full pr-10 pl-4 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-500">
+                        </div>
                     </div>
 
                     <div id="coordinatorsCardsList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
@@ -462,7 +513,7 @@
                                 </button>
                                 <div>
                                     <h3 id="detailCoordName" class="font-display font-black text-xl text-baghdad-800 dark:text-baghdad-400">اسم المنسق</h3>
-                                    <p id="detailCoordMeta" class="text-xs text-slate-500">تفاصيل السجلات المالية والوفود والمحاضرين</p>
+                                    <p id="detailCoordMeta" class="text-xs text-slate-500">تفاصيل السجلات المالية والوفود والمحاضرين والحضور</p>
                                 </div>
                             </div>
 
@@ -485,7 +536,7 @@
                                 </button>
                                 <button onclick="window.print()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">
                                     <i data-lucide="printer" class="w-4 h-4"></i>
-                                    <span>تصدير / طباعة PDF أفقي</span>
+                                    <span>تصدير / طباعة PDF</span>
                                 </button>
                             </div>
                         </div>
@@ -506,29 +557,31 @@
                     <div class="print-area bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
                         <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                             <h4 id="coordPrintTitle" class="font-display font-extrabold text-sm text-baghdad-800 dark:text-baghdad-400">سجل وفود المنسق</h4>
-                            <span class="text-[11px] text-slate-500">قياس الطباعة: A4 أفقي (Landscape)</span>
+                            <span id="coordPrintDateBadge" class="text-[11px] text-slate-500"></span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                            <table class="w-full text-right border-collapse text-xs">
                                 <thead>
                                     <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
-                                        <th class="p-3">#</th>
-                                        <th class="p-3">التاريخ</th>
-                                        <th class="p-3">اليوم</th>
-                                        <th class="p-3">مسؤول الوفد</th>
-                                        <th class="p-3">مساعد مسؤول الوفد</th>
-                                        <th class="p-3">المحاضرون</th>
-                                        <th class="p-3">المحافظة</th>
-                                        <th class="p-3">المنطقة</th>
-                                        <th class="p-3">عدد الوفد</th>
-                                        <th class="p-3">عدد الأيام</th>
-                                        <th class="p-3">تقييم الوفد</th>
-                                        <th class="p-3">نوع الوفد</th>
-                                        <th class="p-3">نوع البرنامج</th>
-                                        <th class="p-3">المبلغ رقماً</th>
-                                        <th class="p-3">المبلغ كتابةً (تفقيط)</th>
-                                        <th class="p-3">الملاحظات</th>
-                                        <th class="p-3 no-print text-center">إجراءات</th>
+                                        <th class="p-2.5 nowrap-cell">#</th>
+                                        <th class="p-2.5 nowrap-cell">التاريخ</th>
+                                        <th class="p-2.5 nowrap-cell">اليوم</th>
+                                        <th class="p-2.5">مسؤول الوفد</th>
+                                        <th class="p-2.5">مساعد المسؤول</th>
+                                        <th class="p-2.5">المحاضرون</th>
+                                        <th class="p-2.5 nowrap-cell">الحضور</th>
+                                        <th class="p-2.5 nowrap-cell">المحافظة</th>
+                                        <th class="p-2.5">المنطقة</th>
+                                        <th class="p-2.5 nowrap-cell">العدد</th>
+                                        <th class="p-2.5 nowrap-cell">الأيام</th>
+                                        <th class="p-2.5 nowrap-cell">التقييم</th>
+                                        <th class="p-2.5">نوع الوفد</th>
+                                        <th class="p-2.5">البرنامج</th>
+                                        <th class="p-2.5 nowrap-cell">المبلغ</th>
+                                        <th class="p-2.5 nowrap-cell">تاريخ المبلغ</th>
+                                        <th class="p-2.5">المبلغ كتابةً</th>
+                                        <th class="p-2.5">الملاحظات</th>
+                                        <th class="p-2.5 no-print text-center nowrap-cell">إجراءات</th>
                                     </tr>
                                 </thead>
                                 <tbody id="coordinatorTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
@@ -536,7 +589,7 @@
                         </div>
 
                         <!-- Coordinator Bottom Live Totals Footer -->
-                        <div id="coordinatorTotalsFooter" class="bg-baghdad-50 dark:bg-baghdad-950/40 border-t-2 border-baghdad-600 p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-extrabold"></div>
+                        <div id="coordinatorTotalsFooter" class="bg-baghdad-50 dark:bg-baghdad-950/40 border-t-2 border-baghdad-600 p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-extrabold"></div>
                     </div>
                 </section>
 
@@ -588,28 +641,31 @@
                             </div>
                         </div>
 
-                        <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-baghdad-50 dark:bg-baghdad-950/50 border border-baghdad-200 dark:border-baghdad-800 text-xs font-bold">
+                        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-baghdad-50 dark:bg-baghdad-950/50 border border-baghdad-200 dark:border-baghdad-800 text-xs font-bold">
                             <span>عدد النتائج المطابقة: <span id="masterResultCount">0</span></span>
+                            <span>إجمالي الحضور: <span id="masterResultAttendance" class="text-indigo-700 dark:text-indigo-400">0</span></span>
                             <span>إجمالي المبالغ: <span id="masterResultSum" class="text-baghdad-700 dark:text-baghdad-400">0 د.ع</span></span>
                         </div>
                     </div>
 
                     <div class="print-area bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
-                        <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                        <table class="w-full text-right border-collapse text-xs">
                             <thead>
                                 <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
-                                    <th class="p-3">#</th>
-                                    <th class="p-3">اسم المنسق</th>
-                                    <th class="p-3">مسؤول الوفد</th>
-                                    <th class="p-3">المحاضرون</th>
-                                    <th class="p-3">التاريخ واليوم</th>
-                                    <th class="p-3">المحافظة</th>
-                                    <th class="p-3">نوع الوفد</th>
-                                    <th class="p-3">نوع البرنامج</th>
-                                    <th class="p-3">عدد الأفراد</th>
-                                    <th class="p-3">عدد الأيام</th>
-                                    <th class="p-3">المبلغ</th>
-                                    <th class="p-3 no-print">إجراء</th>
+                                    <th class="p-2.5 nowrap-cell">#</th>
+                                    <th class="p-2.5">اسم المنسق</th>
+                                    <th class="p-2.5">مسؤول الوفد</th>
+                                    <th class="p-2.5">المحاضرون</th>
+                                    <th class="p-2.5 nowrap-cell">الحضور</th>
+                                    <th class="p-2.5 nowrap-cell">التاريخ واليوم</th>
+                                    <th class="p-2.5 nowrap-cell">المحافظة</th>
+                                    <th class="p-2.5">نوع الوفد</th>
+                                    <th class="p-2.5">نوع البرنامج</th>
+                                    <th class="p-2.5 nowrap-cell">العدد</th>
+                                    <th class="p-2.5 nowrap-cell">الأيام</th>
+                                    <th class="p-2.5 nowrap-cell">المبلغ</th>
+                                    <th class="p-2.5 nowrap-cell">تاريخ المبلغ</th>
+                                    <th class="p-2.5 no-print">إجراء</th>
                                 </tr>
                             </thead>
                             <tbody id="masterTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
@@ -645,10 +701,50 @@
                         </button>
                     </div>
 
+                    <!-- Monthly & Yearly Export Selector Card -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 no-print">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="font-display font-extrabold text-base flex items-center gap-2 text-baghdad-800 dark:text-baghdad-400">
+                                <i data-lucide="calendar-range" class="w-5 h-5"></i>
+                                <span>تصدير ملف حسب الشهر أو حسب السنة</span>
+                            </h3>
+                            <button onclick="exportCoordinatorsNamesExcel()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                                <span>تصدير أسماء المنسقين</span>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Export Specific Month -->
+                            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-wrap items-end justify-between gap-3">
+                                <div class="flex-1 min-w-[160px]">
+                                    <label class="block text-xs font-bold mb-1">اختر الشهر المطلوب تصديره</label>
+                                    <input type="month" id="exportSpecificMonthInput" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none">
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="exportSpecificMonthExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">تصدير الشهر Excel</button>
+                                    <button onclick="previewSpecificMonthReport()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">معاينة / PDF</button>
+                                </div>
+                            </div>
+
+                            <!-- Export Specific Year -->
+                            <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-wrap items-end justify-between gap-3">
+                                <div class="flex-1 min-w-[140px]">
+                                    <label class="block text-xs font-bold mb-1">اختر السنة المطلوب تصديرها</label>
+                                    <select id="exportSpecificYearSelect" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none"></select>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="exportSpecificYearExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">تصدير السنة Excel</button>
+                                    <button onclick="previewSpecificYearReport()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">معاينة / PDF</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Custom Report Builder & Column Selector -->
                     <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 no-print">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <h3 class="font-display font-extrabold text-base">تخصيص التقرير وتصدير Excel / PDF أفقي</h3>
+                            <h3 class="font-display font-extrabold text-base">تخصيص التقرير وتصدير Excel / PDF</h3>
                             <div class="flex flex-wrap gap-2">
                                 <button onclick="exportCustomReportExcel()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
                                     <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -656,7 +752,7 @@
                                 </button>
                                 <button onclick="window.print()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">
                                     <i data-lucide="file-text" class="w-4 h-4"></i>
-                                    <span>تصدير / طباعة PDF أفقي</span>
+                                    <span>تصدير / طباعة PDF</span>
                                 </button>
                             </div>
                         </div>
@@ -709,10 +805,10 @@
                                 <h4 id="reportPreviewTitle" class="font-display font-extrabold text-base">معاينة التقرير المالي والإداري</h4>
                                 <p id="reportPreviewSummary" class="text-xs text-slate-500"></p>
                             </div>
-                            <span class="text-xs font-bold text-slate-400">برنامج بغداد — A4 أفقي RTL</span>
+                            <span class="text-xs font-bold text-slate-400">برنامج بغداد — A4 RTL</span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table id="reportPreviewTable" class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                            <table id="reportPreviewTable" class="w-full text-right border-collapse text-xs">
                                 <thead id="reportTableHead" class="bg-slate-100 dark:bg-slate-800 font-extrabold"></thead>
                                 <tbody id="reportTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                                 <tfoot id="reportTableFoot" class="bg-baghdad-50 dark:bg-baghdad-950/50 font-black border-t-2 border-baghdad-600"></tfoot>
@@ -891,18 +987,29 @@
                     </div>
                 </div>
 
-                <!-- Group 1B: Lecturers (المحاضرون المتعددون في الجلسة) -->
+                <!-- Group 1B: Lecturers & Attendance (المحاضرون في الجلسات وعدد الحضور) -->
                 <div class="p-4 rounded-xl border border-purple-200 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/20 space-y-3">
-                    <div class="flex items-center justify-between border-b border-purple-200/70 dark:border-purple-800/60 pb-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200/70 dark:border-purple-800/60 pb-2">
                         <div>
-                            <h4 class="font-extrabold text-sm text-purple-800 dark:text-purple-300">المحاضرون في الجلسة (1، 2، 3، 4 أو أكثر)</h4>
-                            <p class="text-[11px] text-slate-500">أضف أسماء المحاضرين حسب عددهم الفعلي في الجلسة الواحدة</p>
+                            <h4 class="font-extrabold text-sm text-purple-800 dark:text-purple-300">المحاضرون في الجلسات</h4>
+                            <p class="text-[11px] text-slate-500">أضف أسماء المحاضرين حسب عددهم الفعلي في الجلسات وحدد عدد الحضور للجلسة</p>
                         </div>
                         <button type="button" onclick="addLecturerInputRow()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-sm">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                             <span>إضافة محاضر</span>
                         </button>
                     </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-2">
+                        <div class="sm:col-span-1">
+                            <label class="block text-xs font-bold mb-1 text-indigo-800 dark:text-indigo-300">عدد الحضور في الجلسة</label>
+                            <input type="number" id="delAttendanceCount" min="0" step="1" value="0" placeholder="أدخل عدد الحضور..." class="w-full px-3 py-2 text-xs font-extrabold rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div class="sm:col-span-2 flex items-end">
+                            <span class="text-[11px] text-slate-500">يُحتسب ضمن إجمالي الحضور في التقارير والإحصائية السنوية.</span>
+                        </div>
+                    </div>
+
                     <div id="lecturersInputsContainer" class="space-y-2"></div>
                 </div>
 
@@ -945,9 +1052,13 @@
                 <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
                     <h4 class="font-extrabold text-sm text-emerald-700 dark:text-emerald-400 border-b border-slate-100 dark:border-slate-800 pb-2">المجموعة الثالثة: المعلومات المالية</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div class="sm:col-span-3">
+                        <div class="sm:col-span-2">
                             <label class="block text-xs font-bold mb-1">المبلغ رقماً (د.ع) *</label>
                             <input type="number" id="delAmount" min="0" step="any" value="0" required oninput="updateTafqeetField()" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">تاريخ المبلغ</label>
+                            <input type="date" id="delAmountDate" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/40 dark:bg-slate-800 outline-none">
                         </div>
                         <div class="sm:col-span-3">
                             <label class="block text-xs font-bold mb-1">المبلغ كتابةً (تفقيط تلقائي)</label>
@@ -1035,7 +1146,7 @@
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <p class="text-xs text-slate-500">اختر ملف (.xlsx أو .csv) يحتوي على أعمدة: التاريخ، مسؤول الوفد، المحاضرون، المحافظة، المنطقة، عدد الوفد، عدد الأيام، تقييم الوفد، نوع الوفد، نوع البرنامج، المبلغ.</p>
+            <p class="text-xs text-slate-500">اختر ملف (.xlsx أو .csv) يحتوي على أعمدة: التاريخ، مسؤول الوفد، المحاضرون، الحضور، المحافظة، المنطقة، عدد الوفد، عدد الأيام، تقييم الوفد، نوع الوفد، نوع البرنامج، المبلغ، تاريخ المبلغ.</p>
             <input type="file" id="excelImportFile" accept=".xlsx,.xls,.csv" onchange="previewExcelImport(event)" class="w-full text-xs p-3 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
             <div id="importPreviewBox" class="text-xs space-y-2"></div>
             <div class="flex justify-end gap-2 pt-2">
@@ -1075,7 +1186,6 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <!-- Android Steps -->
                 <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
                     <h4 class="font-display font-extrabold text-sm text-baghdad-700 dark:text-baghdad-400 flex items-center gap-1.5">
                         <i data-lucide="chrome" class="w-4 h-4"></i>
@@ -1089,7 +1199,6 @@
                     </ol>
                 </div>
 
-                <!-- iOS Steps -->
                 <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 space-y-2.5">
                     <h4 class="font-display font-extrabold text-sm text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                         <i data-lucide="compass" class="w-4 h-4"></i>
@@ -1097,7 +1206,7 @@
                     </h4>
                     <ol class="list-decimal list-inside space-y-1.5 text-slate-700 dark:text-slate-300 leading-relaxed">
                         <li>افتح التطبيق في متصفح <strong>Safari</strong> على جهاز iPhone أو iPad.</li>
-                        <li>اضغط على أيقونة <strong>المشاركة (Share)</strong> (المربع الذي يتجه سهمه للأعلى في شريط الأدوات).</li>
+                        <li>اضغط على أيقونة <strong>المشاركة (Share)</strong> في شريط الأدوات.</li>
                         <li>مرّر للأسفل واختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong>.</li>
                         <li>تأكد من الاسم <strong>«برنامج بغداد»</strong> ثم اضغط <strong>«إضافة» (Add)</strong>.</li>
                     </ol>
@@ -1194,16 +1303,23 @@
             return days[d.getDay()] || "";
         }
 
+        function extractLecturerNames(lecturers) {
+            if (!Array.isArray(lecturers)) return [];
+            return lecturers
+                .map(x => (typeof x === "string" ? x : x?.name || ""))
+                .map(s => String(s).trim())
+                .filter(Boolean);
+        }
+
         function formatLecturersDisplay(lecturers) {
-            if (!Array.isArray(lecturers) || lecturers.length === 0) return "-";
-            const clean = lecturers.map(x => (typeof x === "string" ? x : x?.name || "")).map(s => s.trim()).filter(Boolean);
+            const clean = extractLecturerNames(lecturers);
             return clean.length > 0 ? clean.join("، ") : "-";
         }
 
         /* ==========================================================================
            2. APPLICATION STATE & CLEAN INITIALIZATION
            ========================================================================== */
-        const STORAGE_KEY = "baghdad_delegations_clean_db_v3";
+        const STORAGE_KEY = "baghdad_delegations_clean_db_v4";
 
         const DEFAULT_LISTS = {
             provinces: ["بغداد", "النجف الأشرف", "كربلاء المقدسة", "البصرة", "ذي قار", "واسط", "بابل", "ميسان", "المثنى", "الديوانية", "ديالى", "الأنبار", "صلاح الدين", "نينوى", "كركوك", "أربيل", "السليمانية", "دهوك"],
@@ -1251,17 +1367,22 @@
         }
 
         function loadState() {
-            const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("baghdad_delegations_clean_db_v2");
+            const raw = localStorage.getItem(STORAGE_KEY)
+                || localStorage.getItem("baghdad_delegations_clean_db_v3")
+                || localStorage.getItem("baghdad_delegations_clean_db_v2");
             if (raw) {
                 try {
                     appState = JSON.parse(raw);
                     if (!appState.lists) appState.lists = JSON.parse(JSON.stringify(DEFAULT_LISTS));
                     if (!appState.lists.programs) appState.lists.programs = [...DEFAULT_LISTS.programs];
                     if (!appState.lists.ratings) appState.lists.ratings = [...DEFAULT_LISTS.ratings];
+                    if (!Array.isArray(appState.coordinators)) appState.coordinators = [];
                     if (!Array.isArray(appState.delegations)) appState.delegations = [];
                     appState.delegations = appState.delegations.map(d => ({
                         ...d,
                         days: Math.max(1, Number(d.days || 1)),
+                        attendanceCount: Number(d.attendanceCount || 0),
+                        amountDate: d.amountDate || d.date || "",
                         lecturers: Array.isArray(d.lecturers) ? d.lecturers : (d.lecturer ? [{ name: d.lecturer }] : [])
                     }));
                 } catch (e) {
@@ -1361,11 +1482,11 @@
             });
 
             const titles = {
-                "dashboard": ["الواجهة الرئيسية والإحصائيات", "نظرة شاملة على حركة الوفود والمحاضرين والبيانات المالية"],
+                "dashboard": ["الواجهة الرئيسية والإحصائيات", "نظرة شاملة على حركة الوفود والمحاضرين والحضور والبيانات المالية"],
                 "coordinators": ["إدارة المنسقين", "إضافة وتعديل المنسقين والوصول إلى سجلاتهم"],
-                "coordinator-detail": ["صفحة المنسق التفصيلية", "جدول الوفود والمحاضرين وعدد الأيام والتفقيط"],
+                "coordinator-detail": ["صفحة المنسق التفصيلية", "جدول الوفود والمحاضرين والحضور وعدد الأيام والتفقيط"],
                 "master-log": ["سجل المتابعة العام", "جدول موحد لجميع سجلات المنسقين مع فلاتر البحث المتقدمة"],
-                "reports": ["التقارير والتصدير", "استخراج التقارير الدورية والمخصصة بصيغ Excel و PDF أفقي"],
+                "reports": ["التقارير والتصدير", "استخراج التقارير الشهرية والسنوية والمخصصة بصيغ Excel و PDF"],
                 "trash": ["سلة المحذوفات", "استرجاع السجلات المحذوفة"],
                 "settings": ["الإعدادات وسجل التدقيق", "إدارة القوائم، المستخدمين، النسخ الاحتياطي، وسجل العمليات"]
             };
@@ -1384,6 +1505,7 @@
             }
             else if (viewName === "master-log") renderMasterLog();
             else if (viewName === "reports") {
+                populateMonthAndYearSelectors();
                 renderReportColumnCheckboxes();
                 applyReportPreset("all");
             }
@@ -1414,7 +1536,7 @@
         }
 
         /* ==========================================================================
-           5. DASHBOARD RENDERING & CHARTS
+           5. DASHBOARD, ANNUAL STATS & CHARTS
            ========================================================================== */
         function renderSidebarLists() {
             document.getElementById("sidebarCoordCount").textContent = appState.coordinators.length;
@@ -1432,15 +1554,185 @@
             `).join("");
         }
 
+        function getAvailableYears() {
+            const yearsSet = new Set([String(new Date().getFullYear())]);
+            appState.delegations.forEach(d => {
+                if (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) {
+                    yearsSet.add(d.date.slice(0, 4));
+                }
+            });
+            return [...yearsSet].sort().reverse();
+        }
+
+        function populateMonthAndYearSelectors() {
+            const years = getAvailableYears();
+            const curYear = String(new Date().getFullYear());
+            const curMonth = `${curYear}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+
+            const annualSel = document.getElementById("annualStatsYearSelect");
+            if (annualSel) {
+                const prev = annualSel.value;
+                annualSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
+                annualSel.value = years.includes(prev) ? prev : curYear;
+            }
+
+            const expYearSel = document.getElementById("exportSpecificYearSelect");
+            if (expYearSel) {
+                const prevExp = expYearSel.value;
+                expYearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join("");
+                expYearSel.value = years.includes(prevExp) ? prevExp : curYear;
+            }
+
+            const expMonthInp = document.getElementById("exportSpecificMonthInput");
+            if (expMonthInp && !expMonthInp.value) {
+                expMonthInp.value = curMonth;
+            }
+        }
+
+        function computeAnnualStatsForYear(yearStr) {
+            const yearDels = appState.delegations.filter(d => d.date && d.date.startsWith(yearStr + "-"));
+            const coordIdsInYear = new Set(yearDels.map(d => d.coordinatorId).filter(Boolean));
+            const totalCoordinators = yearDels.length > 0 ? coordIdsInYear.size : appState.coordinators.length;
+
+            const totalDelegations = yearDels.length;
+            const totalMembers = yearDels.reduce((s, d) => s + Number(d.count || 0), 0);
+            const totalAttendance = yearDels.reduce((s, d) => s + Number(d.attendanceCount || 0), 0);
+            const totalAmount = yearDels.reduce((s, d) => s + Number(d.amount || 0), 0);
+
+            const uniqueLecturersSet = new Set();
+            let sessionsCount = 0;
+
+            yearDels.forEach(d => {
+                const names = extractLecturerNames(d.lecturers);
+                if (names.length > 0) {
+                    sessionsCount += 1;
+                    names.forEach(n => uniqueLecturersSet.add(n.replace(/\s+/g, " ").trim()));
+                }
+            });
+
+            return {
+                year: yearStr,
+                coordinatorsCount: totalCoordinationsCountSafe(totalCoordinators),
+                delegationsCount: totalDelegations,
+                totalMembers,
+                totalAttendance,
+                uniqueLecturersCount: uniqueLecturersSet.size,
+                uniqueLecturersList: [...uniqueLecturersSet],
+                sessionsCount,
+                totalAmount
+            };
+        }
+
+        function totalCoordinationsCountSafe(val) {
+            return Number(val || 0);
+        }
+
+        function renderAnnualStatsBox() {
+            populateMonthAndYearSelectors();
+            const yearStr = document.getElementById("annualStatsYearSelect")?.value || String(new Date().getFullYear());
+            const st = computeAnnualStatsForYear(yearStr);
+
+            document.getElementById("annualStatsGrid").innerHTML = `
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <div class="text-[11px] font-bold text-slate-500">كم منسق (${st.year})</div>
+                    <div class="text-xl font-black font-display text-baghdad-700 dark:text-baghdad-400 mt-1">${st.coordinatorsCount}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">الإجمالي المسجل: ${appState.coordinators.length}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <div class="text-[11px] font-bold text-slate-500">عدد الوفود</div>
+                    <div class="text-xl font-black font-display text-blue-700 dark:text-blue-400 mt-1">${st.delegationsCount}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">خلال سنة ${st.year}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <div class="text-[11px] font-bold text-slate-500">العدد الإجمالي لكل الوفود</div>
+                    <div class="text-xl font-black font-display text-emerald-700 dark:text-emerald-400 mt-1">${st.totalMembers}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">حضور الجلسات: ${st.totalAttendance}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <div class="text-[11px] font-bold text-slate-500">كم محاضر (بدون تكرار الاسم)</div>
+                    <div class="text-xl font-black font-display text-purple-700 dark:text-purple-400 mt-1">${st.uniqueLecturersCount}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5 truncate" title="${st.uniqueLecturersList.join('، ')}">${st.uniqueLecturersList.slice(0, 3).join('، ') || 'لا يوجد'}</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                    <div class="text-[11px] font-bold text-slate-500">عدد الجلسات</div>
+                    <div class="text-xl font-black font-display text-amber-700 dark:text-amber-400 mt-1">${st.sessionsCount}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">جلسات مسجل بها محاضرون</div>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                    <div class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">إجمالي مبالغ السنة</div>
+                    <div class="text-base font-black font-display text-emerald-800 dark:text-emerald-400 mt-1 truncate">${formatCurrency(st.totalAmount)}</div>
+                    <div class="text-[10px] text-emerald-600 dark:text-emerald-500 mt-0.5">سنة ${st.year}</div>
+                </div>
+            `;
+        }
+
+        function exportCoordinatorsNamesExcel() {
+            if (typeof XLSX === "undefined") {
+                return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
+            }
+            if (appState.coordinators.length === 0) {
+                return showToast("لا يوجد منسقون مسجلون لتصدير أسمائهم", "warning");
+            }
+            const aoa = [
+                ["ت", "اسم المنسق", "رقم الهاتف / ملاحظة", "عدد الوفود", "العدد الإجمالي للوفود", "إجمالي المبالغ (د.ع)"]
+            ];
+            appState.coordinators.forEach((c, idx) => {
+                const cDels = appState.delegations.filter(d => d.coordinatorId === c.id);
+                const mems = cDels.reduce((s, d) => s + Number(d.count || 0), 0);
+                const sum = cDels.reduce((s, d) => s + Number(d.amount || 0), 0);
+                aoa.push([idx + 1, c.name, c.phone || "-", cDels.length, mems, sum]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!views'] = [{ RTL: true }];
+            ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 22 }, { wch: 14 }, { wch: 20 }, { wch: 20 }];
+            const wb = XLSX.utils.book_new();
+            wb.Workbook = { Views: [{ RTL: true }] };
+            XLSX.utils.book_append_sheet(wb, ws, "أسماء المنسقين");
+            XLSX.writeFile(wb, `أسماء_المنسقين_برنامج_بغداد.xlsx`);
+            showToast("تم تصدير ملف أسماء المنسقين بنجاح ✓");
+        }
+
+        function exportAnnualStatsExcel() {
+            if (typeof XLSX === "undefined") {
+                return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
+            }
+            const yearStr = document.getElementById("annualStatsYearSelect")?.value || String(new Date().getFullYear());
+            const st = computeAnnualStatsForYear(yearStr);
+
+            const aoa = [
+                ["البيان الإحصائي النهائي للسنة", "القيمة", "ملاحظات"],
+                ["السنة المالية / الإدارية", st.year, ""],
+                ["عدد المنسقين", st.coordinatorsCount, `إجمالي المنسقين في النظام: ${appState.coordinators.length}`],
+                ["عدد الوفود", st.delegationsCount, ""],
+                ["العدد الإجمالي لكل الوفود", st.totalMembers, `إجمالي الحضور: ${st.totalAttendance}`],
+                ["عدد المحاضرين (بدون تكرار الاسم)", st.uniqueLecturersCount, st.uniqueLecturersList.join("، ") || "-"],
+                ["عدد الجلسات", st.sessionsCount, ""],
+                ["إجمالي المبالغ (د.ع)", st.totalAmount, tafqeetIQD(st.totalAmount)]
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!views'] = [{ RTL: true }];
+            ws['!cols'] = [{ wch: 36 }, { wch: 22 }, { wch: 45 }];
+            const wb = XLSX.utils.book_new();
+            wb.Workbook = { Views: [{ RTL: true }] };
+            XLSX.utils.book_append_sheet(wb, ws, `إحصائية_${yearStr}`);
+            XLSX.writeFile(wb, `إحصائية_نهائية_سنة_${yearStr}_برنامج_بغداد.xlsx`);
+            showToast(`تم تصدير الإحصائية النهائية لسنة ${yearStr} بنجاح ✓`);
+        }
+
         function renderDashboard() {
             renderSidebarLists();
+            renderAnnualStatsBox();
+
             const dels = appState.delegations;
             const todayStr = new Date().toISOString().split('T')[0];
 
             const totalAmount = dels.reduce((s, d) => s + Number(d.amount || 0), 0);
             const totalMembers = dels.reduce((s, d) => s + Number(d.count || 0), 0);
+            const totalAttendance = dels.reduce((s, d) => s + Number(d.attendanceCount || 0), 0);
             const totalDays = dels.reduce((s, d) => s + Number(d.days || 1), 0);
-            const totalLecturers = dels.reduce((s, d) => s + (Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0), 0);
+            const totalLecturers = dels.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
             const zeroAmountCount = dels.filter(d => Number(d.amount || 0) === 0).length;
             const upcomingList = dels.filter(d => d.date > todayStr);
 
@@ -1448,6 +1740,7 @@
             document.getElementById("kpiTotalAmountWords").textContent = tafqeetIQD(totalAmount);
             document.getElementById("kpiTotalDelegations").textContent = `${dels.length} وفد`;
             document.getElementById("kpiTotalMembers").textContent = `(${totalMembers} فرد)`;
+            document.getElementById("kpiTotalAttendance").textContent = `(${totalAttendance} حضور)`;
             document.getElementById("kpiTotalDays").textContent = `${totalDays} يوم`;
             document.getElementById("kpiTotalLecturers").textContent = `(${totalLecturers} محاضر)`;
             document.getElementById("kpiZeroAmountCount").textContent = `${zeroAmountCount} سجلات بمبلغ صفري`;
@@ -1474,7 +1767,7 @@
                         <div class="p-2.5 rounded-xl bg-rose-600 text-white mt-0.5"><i data-lucide="wallet" class="w-4 h-4"></i></div>
                         <div>
                             <h4 class="font-extrabold text-sm text-rose-900 dark:text-rose-200">السجلات ذات المبلغ الصفري (${zeroAmountCount})</h4>
-                            <p class="text-xs text-rose-700 dark:text-rose-300 mt-0.5">إجمالي المحاضرين المسجلين: ${totalLecturers} محاضر • إجمالي الأيام: ${totalDays} يوم.</p>
+                            <p class="text-xs text-rose-700 dark:text-rose-300 mt-0.5">إجمالي الحضور: ${totalAttendance} • إجمالي المحاضرين: ${totalLecturers} • إجمالي الأيام: ${totalDays} يوم.</p>
                         </div>
                     </div>
                     ${zeroAmountCount > 0 ? `<button onclick="filterMasterAndGo('zero_amount')" class="px-3 py-1.5 bg-rose-600 text-white text-xs font-bold rounded-lg shrink-0">مراجعة</button>` : ''}
@@ -1719,13 +2012,19 @@
         function renderCoordinatorsPage() {
             renderSidebarLists();
             const container = document.getElementById("coordinatorsCardsList");
-            if (appState.coordinators.length === 0) {
+            const q = (document.getElementById("coordListSearchInput")?.value || "").trim().toLowerCase();
+            const filtered = appState.coordinators.filter(c => {
+                if (!q) return true;
+                return (c.name || "").toLowerCase().includes(q) || (c.phone || "").toLowerCase().includes(q);
+            });
+
+            if (filtered.length === 0) {
                 container.innerHTML = `
                     <div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl p-10 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-3">
                         <div class="w-14 h-14 rounded-2xl bg-baghdad-100 dark:bg-baghdad-900/40 text-baghdad-700 mx-auto flex items-center justify-center">
                             <i data-lucide="user-plus" class="w-7 h-7"></i>
                         </div>
-                        <h4 class="font-display font-extrabold text-base">لا يوجد منسقون حالياً</h4>
+                        <h4 class="font-display font-extrabold text-base">${appState.coordinators.length === 0 ? 'لا يوجد منسقون حالياً' : 'لا توجد نتائج مطابقة للبحث'}</h4>
                         <p class="text-xs text-slate-500 max-w-md mx-auto">ابدأ بإضافة المنسقين يدوياً ليتم إنشاء صفحة وجدول مستقل لكل منسق.</p>
                         <button onclick="openCoordinatorModal()" class="px-5 py-2.5 bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-bold rounded-xl shadow-sm">
                             + إضافة منسق جديد
@@ -1735,7 +2034,7 @@
                 lucide.createIcons();
                 return;
             }
-            container.innerHTML = appState.coordinators.map(c => {
+            container.innerHTML = filtered.map(c => {
                 const cDels = appState.delegations.filter(d => d.coordinatorId === c.id);
                 const totalSum = cDels.reduce((s, d) => s + Number(d.amount || 0), 0);
                 const totalMems = cDels.reduce((s, d) => s + Number(d.count || 0), 0);
@@ -1820,7 +2119,7 @@
                 addAuditLog("تعديل منسق", `تعديل اسم المنسق من "${oldName}" إلى "${name}"`);
                 showToast("تم تحديث بيانات المنسق");
             } else {
-                const newCoord = { id: "c" + Date.now(), name, phone };
+                const newCoord = { id: "c" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), name, phone };
                 appState.coordinators.push(newCoord);
                 if (!activeCoordinatorId) activeCoordinatorId = newCoord.id;
                 addAuditLog("إضافة منسق", `إضافة المنسق الجديد "${name}"`);
@@ -1851,17 +2150,20 @@
         function renderCoordinatorDetail() {
             renderSidebarLists();
             const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
+            const dateBadge = document.getElementById("coordPrintDateBadge");
+            if (dateBadge) dateBadge.textContent = `تاريخ الطباعة: ${new Date().toISOString().split('T')[0]} • A4`;
+
             if (!coord) {
                 document.getElementById("detailCoordName").textContent = "لا يوجد منسق محدد";
                 document.getElementById("detailCoordMeta").textContent = "يرجى إضافة منسق أولاً";
                 document.getElementById("coordPrintTitle").textContent = "سجل وفود المنسق";
-                document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="17" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
+                document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="19" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
                 document.getElementById("coordinatorTotalsFooter").innerHTML = "";
                 return;
             }
 
             document.getElementById("detailCoordName").textContent = `سجل المنسق: ${coord.name}`;
-            document.getElementById("detailCoordMeta").textContent = `${coord.phone ? 'هاتف: ' + coord.phone + ' • ' : ''}إدارة كاملة للوفود والمحاضرين والأيام والمبالغ والتفقيط`;
+            document.getElementById("detailCoordMeta").textContent = `${coord.phone ? 'هاتف: ' + coord.phone + ' • ' : ''}إدارة كاملة للوفود والمحاضرين والحضور والأيام والمبالغ وتاريخ المبلغ والتفقيط`;
             document.getElementById("coordPrintTitle").textContent = `تقرير وسجل المنسق: ${coord.name}`;
 
             const provSel = document.getElementById("coordProvinceFilter");
@@ -1877,13 +2179,15 @@
 
             const totalAmount = coordDels.reduce((s, d) => s + Number(d.amount || 0), 0);
             const totalMembers = coordDels.reduce((s, d) => s + Number(d.count || 0), 0);
+            const totalAttendance = coordDels.reduce((s, d) => s + Number(d.attendanceCount || 0), 0);
             const totalDays = coordDels.reduce((s, d) => s + Number(d.days || 1), 0);
-            const totalLecturers = coordDels.reduce((s, d) => s + (Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0), 0);
+            const totalLecturers = coordDels.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
 
             document.getElementById("coordinatorTotalsFooter").innerHTML = `
                 <div>إجمالي المبالغ: <span class="text-emerald-700 dark:text-emerald-400">${formatCurrency(totalAmount)}</span></div>
                 <div>إجمالي الوفود: <span>${coordDels.length}</span></div>
                 <div>إجمالي الأفراد: <span>${totalMembers}</span></div>
+                <div>إجمالي الحضور: <span class="text-indigo-700 dark:text-indigo-400">${totalAttendance}</span></div>
                 <div>إجمالي الأيام: <span class="text-amber-700 dark:text-amber-400">${totalDays} يوم</span></div>
                 <div>إجمالي المحاضرين: <span class="text-purple-700 dark:text-purple-400">${totalLecturers} محاضر</span></div>
             `;
@@ -1895,7 +2199,7 @@
                 if (provFilter !== "all" && d.province !== provFilter) return false;
                 if (search) {
                     const lecStr = formatLecturersDisplay(d.lecturers);
-                    const hay = `${d.leader} ${d.assistant} ${lecStr} ${d.area} ${d.type} ${d.program} ${d.notes} ${d.days || ''}`.toLowerCase();
+                    const hay = `${d.leader} ${d.assistant} ${lecStr} ${d.area} ${d.type} ${d.program} ${d.notes} ${d.days || ''} ${d.attendanceCount || ''} ${d.amountDate || ''}`.toLowerCase();
                     if (!hay.includes(search)) return false;
                 }
                 return true;
@@ -1903,33 +2207,36 @@
 
             const tbody = document.getElementById("coordinatorTableBody");
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="17" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات وفود مطابقة للبحث حالياً</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="19" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات وفود مطابقة للبحث حالياً</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = rows.map((d, idx) => {
                 const daysVal = Number(d.days || 1);
+                const attVal = Number(d.attendanceCount || 0);
                 const zeroClass = Number(d.amount) === 0 ? "row-zero-amount" : "";
                 const lecDisplay = formatLecturersDisplay(d.lecturers);
                 return `
                     <tr class="${zeroClass} hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
-                        <td class="p-3 font-bold text-slate-500">${idx + 1}</td>
-                        <td class="p-3 font-semibold">${d.date}</td>
-                        <td class="p-3 text-slate-500">${d.day || getArabicDayName(d.date)}</td>
-                        <td class="p-3 font-extrabold">${d.leader}</td>
-                        <td class="p-3 text-slate-500">${d.assistant || "-"}</td>
-                        <td class="p-3 font-bold text-purple-700 dark:text-purple-300">${lecDisplay}</td>
-                        <td class="p-3 font-bold">${d.province}</td>
-                        <td class="p-3">${d.area || "-"}</td>
-                        <td class="p-3 font-bold text-center">${d.count}</td>
-                        <td class="p-3 font-extrabold text-center text-amber-700 dark:text-amber-400">${daysVal}</td>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-bold">${d.rating || "-"}</span></td>
-                        <td class="p-3 font-semibold">${d.type || "-"}</td>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || "-"}</span></td>
-                        <td class="p-3 font-black ${Number(d.amount) === 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'}">${formatCurrency(d.amount)}</td>
-                        <td class="p-3 text-[11px] text-slate-600 dark:text-slate-300 max-w-xs">${tafqeetIQD(d.amount)}</td>
-                        <td class="p-3 max-w-xs">${d.notes || "-"}</td>
-                        <td class="p-3 no-print">
+                        <td class="p-2.5 font-bold text-slate-500 nowrap-cell">${idx + 1}</td>
+                        <td class="p-2.5 font-semibold nowrap-cell">${d.date || "-"}</td>
+                        <td class="p-2.5 text-slate-500 nowrap-cell">${d.day || getArabicDayName(d.date)}</td>
+                        <td class="p-2.5 font-extrabold">${d.leader}</td>
+                        <td class="p-2.5 text-slate-500">${d.assistant || "-"}</td>
+                        <td class="p-2.5 font-bold text-purple-700 dark:text-purple-300">${lecDisplay}</td>
+                        <td class="p-2.5 font-extrabold text-center text-indigo-700 dark:text-indigo-400 nowrap-cell">${attVal}</td>
+                        <td class="p-2.5 font-bold nowrap-cell">${d.province}</td>
+                        <td class="p-2.5">${d.area || "-"}</td>
+                        <td class="p-2.5 font-bold text-center nowrap-cell">${d.count}</td>
+                        <td class="p-2.5 font-extrabold text-center text-amber-700 dark:text-amber-400 nowrap-cell">${daysVal}</td>
+                        <td class="p-2.5 nowrap-cell"><span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-bold">${d.rating || "-"}</span></td>
+                        <td class="p-2.5 font-semibold">${d.type || "-"}</td>
+                        <td class="p-2.5"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || "-"}</span></td>
+                        <td class="p-2.5 font-black nowrap-cell ${Number(d.amount) === 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'}">${formatCurrency(d.amount)}</td>
+                        <td class="p-2.5 font-semibold text-slate-600 dark:text-slate-300 nowrap-cell">${d.amountDate || d.date || "-"}</td>
+                        <td class="p-2.5 text-[11px] text-slate-600 dark:text-slate-300 max-w-xs">${tafqeetIQD(d.amount)}</td>
+                        <td class="p-2.5 max-w-xs">${d.notes || "-"}</td>
+                        <td class="p-2.5 no-print nowrap-cell">
                             <div class="flex items-center justify-center gap-1">
                                 <button onclick="openDelegationModal('${d.id}')" title="تعديل" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-emerald-600">
                                     <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
@@ -1950,7 +2257,7 @@
         }
 
         /* ==========================================================================
-           7. LECTURERS DYNAMIC ROWS & DELEGATION FORM
+           7. LECTURERS DYNAMIC ROWS, ATTENDANCE & DELEGATION FORM
            ========================================================================== */
         function addLecturerInputRow(name = "") {
             const container = document.getElementById("lecturersInputsContainer");
@@ -2024,6 +2331,10 @@
         function updateAutoDayName() {
             const dateVal = document.getElementById("delDate").value;
             document.getElementById("delDay").value = getArabicDayName(dateVal);
+            const amtDateEl = document.getElementById("delAmountDate");
+            if (amtDateEl && !amtDateEl.dataset.manual && dateVal) {
+                amtDateEl.value = dateVal;
+            }
         }
 
         function updateTafqeetField() {
@@ -2066,6 +2377,8 @@
             clearReceiptImage();
             const lecContainer = document.getElementById("lecturersInputsContainer");
             lecContainer.innerHTML = "";
+            const amtDateEl = document.getElementById("delAmountDate");
+            amtDateEl.dataset.manual = "false";
 
             if (delId) {
                 const d = appState.delegations.find(x => x.id === delId);
@@ -2077,6 +2390,7 @@
                 document.getElementById("delLeader").value = d.leader;
                 document.getElementById("delAssistant").value = d.assistant || "";
                 document.getElementById("delDays").value = Number(d.days || 1);
+                document.getElementById("delAttendanceCount").value = Number(d.attendanceCount || 0);
                 document.getElementById("delProvince").value = d.province;
                 document.getElementById("delArea").value = d.area || "";
                 document.getElementById("delCount").value = d.count;
@@ -2084,9 +2398,11 @@
                 document.getElementById("delType").value = d.type || "";
                 document.getElementById("delProgram").value = d.program || appState.lists.programs[0];
                 document.getElementById("delAmount").value = d.amount;
+                amtDateEl.value = d.amountDate || d.date || "";
+                amtDateEl.dataset.manual = d.amountDate && d.amountDate !== d.date ? "true" : "false";
                 document.getElementById("delNotes").value = d.notes || "";
 
-                const existingLecturers = Array.isArray(d.lecturers) ? d.lecturers.map(x => typeof x === "string" ? x : x.name).filter(Boolean) : [];
+                const existingLecturers = extractLecturerNames(d.lecturers);
                 if (existingLecturers.length > 0) {
                     existingLecturers.forEach(name => addLecturerInputRow(name));
                 } else {
@@ -2109,15 +2425,18 @@
                 document.getElementById("delLeader").value = "";
                 document.getElementById("delAssistant").value = "";
                 document.getElementById("delDays").value = 1;
+                document.getElementById("delAttendanceCount").value = 0;
                 document.getElementById("delArea").value = "";
                 document.getElementById("delCount").value = 1;
                 document.getElementById("delRating").value = "جيد";
                 document.getElementById("delType").value = "";
                 document.getElementById("delProgram").value = appState.lists.programs[0] || "";
                 document.getElementById("delAmount").value = 0;
+                amtDateEl.value = todayStr;
                 document.getElementById("delNotes").value = "";
                 addLecturerInputRow("");
             }
+            amtDateEl.addEventListener("change", () => { amtDateEl.dataset.manual = "true"; }, { once: true });
             updateTafqeetField();
             document.getElementById("delegationModal").classList.remove("hidden");
         }
@@ -2133,7 +2452,9 @@
             const date = document.getElementById("delDate").value;
             const leader = document.getElementById("delLeader").value.trim();
             const days = Math.max(1, Number(document.getElementById("delDays").value || 1));
+            const attendanceCount = Math.max(0, Number(document.getElementById("delAttendanceCount").value || 0));
             const amount = Number(document.getElementById("delAmount").value || 0);
+            const amountDate = document.getElementById("delAmountDate").value || date;
             const lecturers = collectLecturersFromForm();
 
             if (!id) {
@@ -2155,6 +2476,7 @@
                 leader,
                 assistant: document.getElementById("delAssistant").value.trim(),
                 lecturers,
+                attendanceCount,
                 days,
                 province: document.getElementById("delProvince").value,
                 area: document.getElementById("delArea").value.trim(),
@@ -2163,6 +2485,7 @@
                 type: document.getElementById("delType").value.trim(),
                 program: document.getElementById("delProgram").value,
                 amount,
+                amountDate,
                 notes: document.getElementById("delNotes").value.trim(),
                 receiptImage: tempReceiptBase64,
                 updatedBy: getCurrentUserLabel(),
@@ -2175,17 +2498,17 @@
                 appState.delegations[idx] = { ...appState.delegations[idx], ...payload };
                 addAuditLog(
                     "تعديل سجل وفد",
-                    `تعديل وفد "${leader}" (${days} يوم • ${lecturers.length} محاضر) | المبلغ السابق: ${formatCurrency(oldAmt)} ← الجديد: ${formatCurrency(amount)}`
+                    `تعديل وفد "${leader}" (${days} يوم • ${lecturers.length} محاضر • حضور ${attendanceCount}) | المبلغ السابق: ${formatCurrency(oldAmt)} ← الجديد: ${formatCurrency(amount)}`
                 );
                 showToast("تم تحديث بيانات الوفد وحفظها");
             } else {
                 appState.delegations.unshift({
-                    id: "d" + Date.now(),
+                    id: "d" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
                     ...payload
                 });
                 addAuditLog(
                     "إضافة سجل وفد",
-                    `إضافة وفد "${leader}" (${days} يوم • ${lecturers.length} محاضر) للمنسق ${getCoordinatorName(coordId)} بمبلغ ${formatCurrency(amount)}`
+                    `إضافة وفد "${leader}" (${days} يوم • ${lecturers.length} محاضر • حضور ${attendanceCount}) للمنسق ${getCoordinatorName(coordId)} بمبلغ ${formatCurrency(amount)}`
                 );
                 showToast("تم حفظ الوفد وتحديث الإحصائيات تلقائياً");
             }
@@ -2201,7 +2524,7 @@
             if (!orig) return;
             const copy = {
                 ...orig,
-                id: "d" + Date.now(),
+                id: "d" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
                 lecturers: Array.isArray(orig.lecturers) ? JSON.parse(JSON.stringify(orig.lecturers)) : [],
                 notes: (orig.notes ? orig.notes + " - " : "") + "نسخة من سجل سابق",
                 updatedBy: getCurrentUserLabel(),
@@ -2240,8 +2563,9 @@
             const list = appState.delegations.filter(d => d.coordinatorId === coord.id);
             const sum = list.reduce((s, d) => s + Number(d.amount || 0), 0);
             const mems = list.reduce((s, d) => s + Number(d.count || 0), 0);
+            const att = list.reduce((s, d) => s + Number(d.attendanceCount || 0), 0);
             const daysSum = list.reduce((s, d) => s + Number(d.days || 1), 0);
-            const lecCount = list.reduce((s, d) => s + (Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0), 0);
+            const lecCount = list.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
             const dates = list.map(d => d.date).filter(Boolean).sort();
             const period = dates.length > 0 ? `${dates[0]} إلى ${dates[dates.length - 1]}` : "لا توجد تواريخ";
 
@@ -2252,6 +2576,7 @@
 🗓️ الفترة الزمنية: ${period}
 🚌 عدد الوفود: ${list.length}
 🎤 عدد المحاضرين: ${lecCount}
+🙋 إجمالي الحضور: ${att}
 ⏳ مجموع الأيام: ${daysSum} يوم
 👥 عدد الأفراد: ${mems}
 💰 مجموع المبالغ: ${formatCurrency(sum)}
@@ -2337,12 +2662,14 @@
         function renderMasterLog() {
             const rows = getFilteredMasterRows();
             const sum = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const attSum = rows.reduce((s, d) => s + Number(d.attendanceCount || 0), 0);
             document.getElementById("masterResultCount").textContent = rows.length;
+            document.getElementById("masterResultAttendance").textContent = attSum;
             document.getElementById("masterResultSum").textContent = formatCurrency(sum);
 
             const tbody = document.getElementById("masterTableBody");
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="12" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="14" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث</td></tr>`;
                 return;
             }
 
@@ -2350,18 +2677,20 @@
                 const zeroClass = Number(d.amount) === 0 ? "row-zero-amount" : "";
                 return `
                     <tr class="${zeroClass} hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                        <td class="p-3 font-bold text-slate-400">${i + 1}</td>
-                        <td class="p-3 font-bold text-baghdad-800 dark:text-baghdad-400">${getCoordinatorName(d.coordinatorId)}</td>
-                        <td class="p-3 font-extrabold">${d.leader}</td>
-                        <td class="p-3 font-semibold text-purple-700 dark:text-purple-300">${formatLecturersDisplay(d.lecturers)}</td>
-                        <td class="p-3">${d.date} (${d.day || getArabicDayName(d.date)})</td>
-                        <td class="p-3">${d.province}</td>
-                        <td class="p-3">${d.type || '-'}</td>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || '-'}</span></td>
-                        <td class="p-3 font-bold text-center">${d.count}</td>
-                        <td class="p-3 font-extrabold text-center text-amber-700 dark:text-amber-400">${Number(d.days || 1)}</td>
-                        <td class="p-3 font-black text-emerald-600">${formatCurrency(d.amount)}</td>
-                        <td class="p-3 no-print">
+                        <td class="p-2.5 font-bold text-slate-400 nowrap-cell">${i + 1}</td>
+                        <td class="p-2.5 font-bold text-baghdad-800 dark:text-baghdad-400">${getCoordinatorName(d.coordinatorId)}</td>
+                        <td class="p-2.5 font-extrabold">${d.leader}</td>
+                        <td class="p-2.5 font-semibold text-purple-700 dark:text-purple-300">${formatLecturersDisplay(d.lecturers)}</td>
+                        <td class="p-2.5 font-extrabold text-center text-indigo-700 dark:text-indigo-400 nowrap-cell">${Number(d.attendanceCount || 0)}</td>
+                        <td class="p-2.5 nowrap-cell">${d.date} (${d.day || getArabicDayName(d.date)})</td>
+                        <td class="p-2.5 nowrap-cell">${d.province}</td>
+                        <td class="p-2.5">${d.type || '-'}</td>
+                        <td class="p-2.5"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || '-'}</span></td>
+                        <td class="p-2.5 font-bold text-center nowrap-cell">${d.count}</td>
+                        <td class="p-2.5 font-extrabold text-center text-amber-700 dark:text-amber-400 nowrap-cell">${Number(d.days || 1)}</td>
+                        <td class="p-2.5 font-black text-emerald-600 nowrap-cell">${formatCurrency(d.amount)}</td>
+                        <td class="p-2.5 text-slate-600 dark:text-slate-300 nowrap-cell">${d.amountDate || d.date || '-'}</td>
+                        <td class="p-2.5 no-print nowrap-cell">
                             <button onclick="openDelegationModal('${d.id}')" class="text-xs text-blue-600 hover:underline font-bold">تعديل</button>
                         </td>
                     </tr>
@@ -2370,7 +2699,7 @@
         }
 
         /* ==========================================================================
-           9. REPORTS & REAL EXCEL (.XLSX) EXPORT / IMPORT
+           9. REPORTS, MONTHLY/YEARLY EXPORTS & EXCEL (.XLSX) IMPORT
            ========================================================================== */
         const REPORT_COLUMNS = [
             { key: "seq", label: "ت", default: true },
@@ -2381,6 +2710,7 @@
             { key: "assistant", label: "المساعد", default: false },
             { key: "lecturers", label: "المحاضرون", default: true },
             { key: "lecturersCount", label: "عدد المحاضرين", default: false },
+            { key: "attendanceCount", label: "الحضور", default: true },
             { key: "province", label: "المحافظة", default: true },
             { key: "area", label: "المنطقة", default: false },
             { key: "count", label: "العدد", default: true },
@@ -2389,6 +2719,7 @@
             { key: "type", label: "نوع الوفد", default: true },
             { key: "program", label: "نوع البرنامج", default: true },
             { key: "amount", label: "المبلغ رقماً", default: true },
+            { key: "amountDate", label: "تاريخ المبلغ", default: true },
             { key: "amountWords", label: "المبلغ كتابةً", default: true },
             { key: "notes", label: "الملاحظات", default: false }
         ];
@@ -2433,6 +2764,58 @@
             generateCustomReport();
         }
 
+        function getMonthRows(ym) {
+            if (!ym) return [];
+            return appState.delegations.filter(d => d.date && d.date.startsWith(ym + "-"));
+        }
+
+        function getYearRows(yearStr) {
+            if (!yearStr) return [];
+            return appState.delegations.filter(d => d.date && d.date.startsWith(yearStr + "-"));
+        }
+
+        function exportSpecificMonthExcel() {
+            const ym = document.getElementById("exportSpecificMonthInput")?.value;
+            if (!ym) return showToast("اختر الشهر أولاً", "warning");
+            const rows = getMonthRows(ym);
+            exportSheetXLSX(rows, `تقرير_شهر_${ym}_برنامج_بغداد.xlsx`, `شهر_${ym}`);
+        }
+
+        function previewSpecificMonthReport() {
+            const ym = document.getElementById("exportSpecificMonthInput")?.value;
+            if (!ym) return showToast("اختر الشهر أولاً", "warning");
+            document.getElementById("repDateFrom").value = `${ym}-01`;
+            document.getElementById("repDateTo").value = `${ym}-31`;
+            document.getElementById("repCoord").value = "all";
+            document.getElementById("repProvince").value = "all";
+            document.getElementById("repProgram").value = "all";
+            document.getElementById("repType").value = "";
+            document.getElementById("reportPreviewTitle").textContent = `تقرير شهر ${ym}`;
+            generateCustomReport();
+            showToast(`تم عرض تقرير شهر ${ym}؛ يمكنك الآن ضغط «تصدير / طباعة PDF»`);
+        }
+
+        function exportSpecificYearExcel() {
+            const yr = document.getElementById("exportSpecificYearSelect")?.value;
+            if (!yr) return showToast("اختر السنة أولاً", "warning");
+            const rows = getYearRows(yr);
+            exportSheetXLSX(rows, `تقرير_سنة_${yr}_برنامج_بغداد.xlsx`, `سنة_${yr}`);
+        }
+
+        function previewSpecificYearReport() {
+            const yr = document.getElementById("exportSpecificYearSelect")?.value;
+            if (!yr) return showToast("اختر السنة أولاً", "warning");
+            document.getElementById("repDateFrom").value = `${yr}-01-01`;
+            document.getElementById("repDateTo").value = `${yr}-12-31`;
+            document.getElementById("repCoord").value = "all";
+            document.getElementById("repProvince").value = "all";
+            document.getElementById("repProgram").value = "all";
+            document.getElementById("repType").value = "";
+            document.getElementById("reportPreviewTitle").textContent = `التقرير الشامل لسنة ${yr}`;
+            generateCustomReport();
+            showToast(`تم عرض تقرير سنة ${yr}؛ يمكنك الآن ضغط «تصدير / طباعة PDF»`);
+        }
+
         function getReportFilteredData() {
             const dFrom = document.getElementById("repDateFrom").value;
             const dTo = document.getElementById("repDateTo").value;
@@ -2453,7 +2836,7 @@
         }
 
         function mapRowValue(d, key, index) {
-            const lecArr = Array.isArray(d.lecturers) ? d.lecturers.map(x => (typeof x === "string" ? x : x?.name || "")).map(s => s.trim()).filter(Boolean) : [];
+            const lecArr = extractLecturerNames(d.lecturers);
             switch (key) {
                 case "seq": return index + 1;
                 case "coordinator": return getCoordinatorName(d.coordinatorId);
@@ -2463,6 +2846,7 @@
                 case "assistant": return d.assistant || "-";
                 case "lecturers": return lecArr.length > 0 ? lecArr.join("، ") : "-";
                 case "lecturersCount": return lecArr.length;
+                case "attendanceCount": return Number(d.attendanceCount || 0);
                 case "province": return d.province;
                 case "area": return d.area || "-";
                 case "count": return Number(d.count || 0);
@@ -2471,6 +2855,7 @@
                 case "type": return d.type || "-";
                 case "program": return d.program || "-";
                 case "amount": return Number(d.amount || 0);
+                case "amountDate": return d.amountDate || d.date || "-";
                 case "amountWords": return tafqeetIQD(d.amount);
                 case "notes": return d.notes || "-";
                 default: return "";
@@ -2482,14 +2867,15 @@
             const rows = getReportFilteredData();
             const totalAmt = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
             const totalCnt = rows.reduce((s, d) => s + Number(d.count || 0), 0);
+            const totalAtt = rows.reduce((s, d) => s + Number(d.attendanceCount || 0), 0);
             const totalDays = rows.reduce((s, d) => s + Number(d.days || 1), 0);
-            const totalLec = rows.reduce((s, d) => s + (Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0), 0);
+            const totalLec = rows.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
 
             document.getElementById("reportPreviewSummary").textContent =
-                `عدد السجلات: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي الأيام: ${totalDays} • إجمالي المحاضرين: ${totalLec} • إجمالي المبالغ: ${formatCurrency(totalAmt)} (${tafqeetIQD(totalAmt)})`;
+                `عدد السجلات: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي الحضور: ${totalAtt} • إجمالي الأيام: ${totalDays} • إجمالي المحاضرين: ${totalLec} • إجمالي المبالغ: ${formatCurrency(totalAmt)} (${tafqeetIQD(totalAmt)})`;
 
             document.getElementById("reportTableHead").innerHTML =
-                `<tr>${cols.map(c => `<th class="p-2.5 border border-slate-200 dark:border-slate-700">${c.label}</th>`).join("")}</tr>`;
+                `<tr>${cols.map(c => `<th class="p-2 border border-slate-200 dark:border-slate-700">${c.label}</th>`).join("")}</tr>`;
 
             document.getElementById("reportTableBody").innerHTML = rows.length === 0
                 ? `<tr><td colspan="${cols.length}" class="p-6 text-center text-slate-400">لا توجد بيانات ضمن المعايير المحددة</td></tr>`
@@ -2497,19 +2883,20 @@
                     <tr>${cols.map(c => {
                         const val = mapRowValue(d, c.key, idx);
                         const disp = c.key === "amount" ? formatCurrency(val) : val;
-                        return `<td class="p-2.5 border border-slate-100 dark:border-slate-800">${disp}</td>`;
+                        return `<td class="p-2 border border-slate-100 dark:border-slate-800">${disp}</td>`;
                     }).join("")}</tr>
                 `).join("");
 
             document.getElementById("reportTableFoot").innerHTML = `
                 <tr>${cols.map(c => {
-                    if (c.key === "seq") return `<td class="p-2.5">الإجمالي</td>`;
-                    if (c.key === "count") return `<td class="p-2.5">${totalCnt}</td>`;
-                    if (c.key === "days") return `<td class="p-2.5 text-amber-700 dark:text-amber-400">${totalDays}</td>`;
-                    if (c.key === "lecturersCount") return `<td class="p-2.5 text-purple-700 dark:text-purple-400">${totalLec}</td>`;
-                    if (c.key === "amount") return `<td class="p-2.5 text-emerald-700 dark:text-emerald-400">${formatCurrency(totalAmt)}</td>`;
-                    if (c.key === "amountWords") return `<td class="p-2.5 text-[11px]">${tafqeetIQD(totalAmt)}</td>`;
-                    return `<td class="p-2.5"></td>`;
+                    if (c.key === "seq") return `<td class="p-2">الإجمالي</td>`;
+                    if (c.key === "count") return `<td class="p-2">${totalCnt}</td>`;
+                    if (c.key === "attendanceCount") return `<td class="p-2 text-indigo-700 dark:text-indigo-400">${totalAtt}</td>`;
+                    if (c.key === "days") return `<td class="p-2 text-amber-700 dark:text-amber-400">${totalDays}</td>`;
+                    if (c.key === "lecturersCount") return `<td class="p-2 text-purple-700 dark:text-purple-400">${totalLec}</td>`;
+                    if (c.key === "amount") return `<td class="p-2 text-emerald-700 dark:text-emerald-400">${formatCurrency(totalAmt)}</td>`;
+                    if (c.key === "amountWords") return `<td class="p-2 text-[11px]">${tafqeetIQD(totalAmt)}</td>`;
+                    return `<td class="p-2"></td>`;
                 }).join("")}</tr>
             `;
         }
@@ -2520,7 +2907,7 @@
                 return;
             }
             if (!rows || rows.length === 0) {
-                showToast("لا توجد سجلات وفود لتصديرها في ملف الإكسل! أضف وفداً أولاً", "warning");
+                showToast("لا توجد سجلات وفود لتصديرها في هذه الفترة!", "warning");
                 return;
             }
 
@@ -2532,20 +2919,23 @@
             const aoa = [cols.map(c => c.label)];
             let sumAmt = 0;
             let sumCnt = 0;
+            let sumAtt = 0;
             let sumDays = 0;
             let sumLec = 0;
 
             rows.forEach((d, idx) => {
                 sumAmt += Number(d.amount || 0);
                 sumCnt += Number(d.count || 0);
+                sumAtt += Number(d.attendanceCount || 0);
                 sumDays += Number(d.days || 1);
-                sumLec += Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0;
+                sumLec += extractLecturerNames(d.lecturers).length;
                 aoa.push(cols.map(c => mapRowValue(d, c.key, idx)));
             });
 
             aoa.push(cols.map(c => {
                 if (c.key === "seq") return "الإجمالي الكلي";
                 if (c.key === "count") return sumCnt;
+                if (c.key === "attendanceCount") return sumAtt;
                 if (c.key === "days") return sumDays;
                 if (c.key === "lecturersCount") return sumLec;
                 if (c.key === "amount") return sumAmt;
@@ -2561,33 +2951,34 @@
             rows.forEach(d => {
                 const cname = getCoordinatorName(d.coordinatorId);
                 if (!summaryMap[cname]) {
-                    summaryMap[cname] = { delegations: 0, lecturers: 0, members: 0, days: 0, amount: 0 };
+                    summaryMap[cname] = { delegations: 0, lecturers: 0, attendance: 0, members: 0, days: 0, amount: 0 };
                 }
                 summaryMap[cname].delegations += 1;
-                summaryMap[cname].lecturers += Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0;
+                summaryMap[cname].lecturers += extractLecturerNames(d.lecturers).length;
+                summaryMap[cname].attendance += Number(d.attendanceCount || 0);
                 summaryMap[cname].members += Number(d.count || 0);
                 summaryMap[cname].days += Number(d.days || 1);
                 summaryMap[cname].amount += Number(d.amount || 0);
             });
 
             const summaryAoa = [
-                ["المنسق", "عدد الوفود", "عدد المحاضرين", "إجمالي الأفراد", "إجمالي الأيام", "إجمالي المبالغ (د.ع)", "المبلغ كتابةً"]
+                ["المنسق", "عدد الوفود", "عدد المحاضرين", "إجمالي الحضور", "إجمالي الأفراد", "إجمالي الأيام", "إجمالي المبالغ (د.ع)", "المبلغ كتابةً"]
             ];
             Object.entries(summaryMap).forEach(([cname, st]) => {
-                summaryAoa.push([cname, st.delegations, st.lecturers, st.members, st.days, st.amount, tafqeetIQD(st.amount)]);
+                summaryAoa.push([cname, st.delegations, st.lecturers, st.attendance, st.members, st.days, st.amount, tafqeetIQD(st.amount)]);
             });
-            summaryAoa.push(["المجموع العام", rows.length, sumLec, sumCnt, sumDays, sumAmt, tafqeetIQD(sumAmt)]);
+            summaryAoa.push(["المجموع العام", rows.length, sumLec, sumAtt, sumCnt, sumDays, sumAmt, tafqeetIQD(sumAmt)]);
 
             const wsSummary = XLSX.utils.aoa_to_sheet(summaryAoa);
             wsSummary['!views'] = [{ RTL: true }];
-            wsSummary['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 38 }];
+            wsSummary['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 38 }];
 
             const wb = XLSX.utils.book_new();
             wb.Workbook = { Views: [{ RTL: true }] };
             XLSX.utils.book_append_sheet(wb, ws, sheetName || "البيانات التفصيلية");
             XLSX.utils.book_append_sheet(wb, wsSummary, "ملخص المنسقين");
             XLSX.writeFile(wb, fileName);
-            showToast(`تم تصدير ملف ${fileName} بنجاح (يحتوي على ورقتين: التفاصيل والملخص) ✓`);
+            showToast(`تم تصدير ملف ${fileName} بنجاح ✓`);
         }
 
         function exportCoordinatorExcel() {
@@ -2654,6 +3045,7 @@
                     leader,
                     assistant: r["المساعد"] || r["مساعد مسؤول الوفد"] || "",
                     lecturers,
+                    attendanceCount: Number(r["الحضور"] || r["عدد الحضور"] || 0),
                     days: Math.max(1, Number(r["عدد الأيام"] || r["الأيام"] || r["days"] || 1)),
                     province: r["المحافظة"] || "بغداد",
                     area: r["المنطقة"] || "",
@@ -2662,6 +3054,7 @@
                     type: r["نوع الوفد"] || "",
                     program: r["نوع البرنامج"] || appState.lists.programs[0] || "برنامج عام",
                     amount: Number(r["المبلغ رقماً"] || r["المبلغ"] || 0),
+                    amountDate: r["تاريخ المبلغ"] || date,
                     notes: r["الملاحظات"] || "مستورد من ملف Excel",
                     updatedBy: getCurrentUserLabel(),
                     updatedAt: new Date().toLocaleString('ar-IQ')
@@ -2935,7 +3328,7 @@
             }
 
             const swCode = `
-                const CACHE_NAME = 'baghdad-pwa-cache-v2';
+                const CACHE_NAME = 'baghdad-pwa-cache-v3';
                 self.addEventListener('install', (event) => {
                     self.skipWaiting();
                     event.waitUntil(
