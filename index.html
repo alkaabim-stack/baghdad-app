@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-title" content="برنامج بغداد">
     <meta name="mobile-web-app-capable" content="yes">
     <title>برنامج بغداد — النظام الإداري والمالي للوفود</title>
-    <link id="pwaManifestLink" rel="manifest" href="">
+    <link rel="manifest" href="./manifest.json">
     <link id="pwaAppleIconLink" rel="apple-touch-icon" href="img/app-icon.png">
     <link id="pwaFaviconLink" rel="icon" type="image/png" href="img/app-icon.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -19,50 +19,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-    <script>
-        (function setupDynamicPwaManifest() {
-            try {
-                const baseHref = new URL("./", window.location.href).href;
-                const iconUrl = new URL("img/app-icon.png", window.location.href).href;
-                const appleLink = document.getElementById("pwaAppleIconLink");
-                const favLink = document.getElementById("pwaFaviconLink");
-                if (appleLink) appleLink.href = iconUrl;
-                if (favLink) favLink.href = iconUrl;
 
-                const manifestObj = {
-                    id: baseHref,
-                    name: "برنامج بغداد — النظام الإداري والمالي للوفود",
-                    short_name: "برنامج بغداد",
-                    start_url: baseHref,
-                    scope: baseHref,
-                    display: "standalone",
-                    orientation: "any",
-                    background_color: "#047857",
-                    theme_color: "#047857",
-                    dir: "rtl",
-                    lang: "ar",
-                    icons: [
-                        {
-                            src: iconUrl,
-                            sizes: "192x192",
-                            type: "image/png",
-                            purpose: "any"
-                        },
-                        {
-                            src: iconUrl,
-                            sizes: "512x512",
-                            type: "image/png",
-                            purpose: "any maskable"
-                        }
-                    ]
-                };
-                const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-                const blobUrl = URL.createObjectURL(blob);
-                const manifestLink = document.getElementById("pwaManifestLink");
-                if (manifestLink) manifestLink.href = blobUrl;
-            } catch (_) {}
-        })();
-    </script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -4842,5 +4799,16 @@
             });
         }
     </script>
+
+    <script>
+        // تسجيل عامل الخدمة لدعم التثبيت والعمل دون اتصال بواجهة التطبيق.
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js', { scope: './' })
+                    .catch(error => console.error('تعذر تسجيل Service Worker:', error));
+            });
+        }
+    </script>
+
 </body>
 </html>
