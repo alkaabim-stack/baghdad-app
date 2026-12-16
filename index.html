@@ -57,21 +57,57 @@
         ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.6); }
 
-        @media print {
-            .no-print { display: none !important; }
-            body { background: #fff !important; color: #000 !important; font-size: 11px; }
-            .print-area { width: 100% !important; box-shadow: none !important; border: none !important; }
-            table { border-collapse: collapse !important; width: 100% !important; }
-            th, td { border: 1px solid #333 !important; padding: 4px 6px !important; color: #000 !important; }
-            thead { display: table-header-group; }
+        @page {
+            size: A4 landscape;
+            margin: 8mm;
         }
 
-        .row-no-receipt {
-            background-color: rgba(245, 158, 11, 0.08);
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print { display: none !important; }
+            html, body, main, section, .flex, .flex-1, .overflow-x-auto, .overflow-y-auto, .max-h-80, .max-h-56 {
+                overflow: visible !important;
+                max-height: none !important;
+                height: auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body {
+                background: #fff !important;
+                color: #000 !important;
+                font-size: 9.5px !important;
+                direction: rtl !important;
+            }
+            .print-area {
+                width: 100% !important;
+                max-width: 100% !important;
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+            }
+            table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+                table-layout: auto !important;
+                white-space: normal !important;
+                font-size: 9px !important;
+            }
+            th, td {
+                border: 1px solid #333 !important;
+                padding: 3px 4px !important;
+                color: #000 !important;
+                white-space: normal !important;
+                word-break: break-word !important;
+            }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; page-break-inside: avoid; }
         }
-        .dark .row-no-receipt {
-            background-color: rgba(245, 158, 11, 0.14);
-        }
+
         .row-zero-amount {
             background-color: rgba(239, 68, 68, 0.07);
         }
@@ -260,11 +296,11 @@
                         </div>
                     </div>
 
-                    <!-- Alerts Banner (Upcoming Delegations & Incomplete Records) -->
-                    <div id="dashboardAlertsArea" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+                    <!-- Alerts Banner (Upcoming Delegations & Zero Amount Records) -->
+                    <div id="dashboardAlertsArea" class="grid grid-cols-1 lg:grid-cols-2 gap-4 no-print"></div>
 
                     <!-- Primary KPI Statistics Cards (Clickable for Details) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 no-print">
                         <!-- Total Amount -->
                         <div onclick="filterMasterAndGo('all')" class="cursor-pointer group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-baghdad-500 transition shadow-sm">
                             <div class="flex items-center justify-between mb-3">
@@ -292,20 +328,19 @@
                             <p class="text-[11px] text-slate-500 mt-1">اضغط لعرض التفاصيل في سجل المتابعة</p>
                         </div>
 
-                        <!-- Completed vs Incomplete / No Receipt -->
-                        <div onclick="filterMasterAndGo('incomplete')" class="cursor-pointer group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-amber-500 transition shadow-sm">
+                        <!-- Total Days & Lecturers -->
+                        <div onclick="filterMasterAndGo('all')" class="cursor-pointer group bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 hover:border-amber-500 transition shadow-sm">
                             <div class="flex items-center justify-between mb-3">
-                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">حالة السجلات والوصولات</span>
+                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي الأيام والمحاضرين</span>
                                 <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition">
-                                    <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+                                    <i data-lucide="mic" class="w-5 h-5"></i>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-3 text-sm font-extrabold">
-                                <span id="kpiCompletedCount" class="text-emerald-600 dark:text-emerald-400">0 مكتمل</span>
-                                <span class="text-slate-300">|</span>
-                                <span id="kpiIncompleteCount" class="text-rose-600 dark:text-rose-400">0 ناقص</span>
+                            <div class="flex items-baseline gap-2">
+                                <span id="kpiTotalDays" class="text-2xl font-black font-display text-amber-700 dark:text-amber-400">0 يوم</span>
+                                <span id="kpiTotalLecturers" class="text-sm font-bold text-slate-500">(0 محاضر)</span>
                             </div>
-                            <p id="kpiNoReceiptCount" class="text-[11px] text-amber-700 dark:text-amber-400 font-semibold mt-1">0 وصولات غير مسجلة</p>
+                            <p id="kpiZeroAmountCount" class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold mt-1">0 سجلات بمبلغ صفري</p>
                         </div>
 
                         <!-- Coordinators & Upcoming -->
@@ -325,7 +360,7 @@
                     </div>
 
                     <!-- Monthly Comparison & Custom Period Comparison -->
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm no-print">
                         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                             <div>
                                 <h3 class="font-display font-extrabold text-base flex items-center gap-2">
@@ -345,7 +380,7 @@
                     </div>
 
                     <!-- Category Summaries (Province, Delegation Type & Program Type) -->
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
                         <!-- Summary by Province -->
                         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
                             <h3 class="font-display font-extrabold text-base mb-4 flex items-center gap-2">
@@ -384,7 +419,7 @@
                     </div>
 
                     <!-- Coordinators Quick Cards Overview -->
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm no-print">
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="font-display font-extrabold text-base flex items-center gap-2">
                                 <i data-lucide="users" class="w-5 h-5 text-baghdad-600"></i>
@@ -419,19 +454,19 @@
                      ============================================================ -->
                 <section id="view-coordinator-detail" class="view-section hidden space-y-5">
                     <!-- Coordinator Header & Actions -->
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm no-print">
                         <div class="flex flex-wrap items-center justify-between gap-4">
                             <div class="flex items-center gap-3">
-                                <button onclick="navigateTo('coordinators')" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 no-print">
+                                <button onclick="navigateTo('coordinators')" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
                                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                                 </button>
                                 <div>
                                     <h3 id="detailCoordName" class="font-display font-black text-xl text-baghdad-800 dark:text-baghdad-400">اسم المنسق</h3>
-                                    <p id="detailCoordMeta" class="text-xs text-slate-500">تفاصيل السجلات المالية والوفود</p>
+                                    <p id="detailCoordMeta" class="text-xs text-slate-500">تفاصيل السجلات المالية والوفود والمحاضرين</p>
                                 </div>
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-2 no-print">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <button onclick="openDelegationModal(null, activeCoordinatorId)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-baghdad-700 hover:bg-baghdad-800 text-white text-xs font-bold">
                                     <i data-lucide="plus" class="w-4 h-4"></i>
                                     <span>إضافة وفد جديد</span>
@@ -450,23 +485,17 @@
                                 </button>
                                 <button onclick="window.print()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">
                                     <i data-lucide="printer" class="w-4 h-4"></i>
-                                    <span>طباعة / PDF</span>
+                                    <span>تصدير / طباعة PDF أفقي</span>
                                 </button>
                             </div>
                         </div>
 
                         <!-- Search & Filter inside Coordinator -->
-                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 no-print">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
                             <div class="relative sm:col-span-2">
                                 <i data-lucide="search" class="w-4 h-4 absolute right-3 top-3 text-slate-400"></i>
-                                <input type="text" id="coordSearchInput" oninput="renderCoordinatorTable()" placeholder="بحث باسم مسؤول الوفد، نوع الوفد، البرنامج، رقم الوصل..." class="w-full pr-9 pl-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-500">
+                                <input type="text" id="coordSearchInput" oninput="renderCoordinatorTable()" placeholder="بحث باسم مسؤول الوفد، المحاضرين، نوع الوفد، البرنامج..." class="w-full pr-9 pl-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-baghdad-500">
                             </div>
-                            <select id="coordStatusFilter" onchange="renderCoordinatorTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
-                                <option value="all">جميع الحالات</option>
-                                <option value="completed">مكتمل</option>
-                                <option value="incomplete">ناقص (بدون وصل أو مبلغ صفري)</option>
-                                <option value="audited">تم التدقيق</option>
-                            </select>
                             <select id="coordProvinceFilter" onchange="renderCoordinatorTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
                                 <option value="all">جميع المحافظات</option>
                             </select>
@@ -475,16 +504,20 @@
 
                     <!-- Coordinator Data Table -->
                     <div class="print-area bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                            <h4 id="coordPrintTitle" class="font-display font-extrabold text-sm text-baghdad-800 dark:text-baghdad-400">سجل وفود المنسق</h4>
+                            <span class="text-[11px] text-slate-500">قياس الطباعة: A4 أفقي (Landscape)</span>
+                        </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
                                 <thead>
                                     <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
                                         <th class="p-3">#</th>
-                                        <th class="p-3">الحالة</th>
                                         <th class="p-3">التاريخ</th>
                                         <th class="p-3">اليوم</th>
                                         <th class="p-3">مسؤول الوفد</th>
                                         <th class="p-3">مساعد مسؤول الوفد</th>
+                                        <th class="p-3">المحاضرون</th>
                                         <th class="p-3">المحافظة</th>
                                         <th class="p-3">المنطقة</th>
                                         <th class="p-3">عدد الوفد</th>
@@ -494,8 +527,6 @@
                                         <th class="p-3">نوع البرنامج</th>
                                         <th class="p-3">المبلغ رقماً</th>
                                         <th class="p-3">المبلغ كتابةً (تفقيط)</th>
-                                        <th class="p-3">رقم الوصل</th>
-                                        <th class="p-3">تاريخ الوصل</th>
                                         <th class="p-3">الملاحظات</th>
                                         <th class="p-3 no-print text-center">إجراءات</th>
                                     </tr>
@@ -505,7 +536,7 @@
                         </div>
 
                         <!-- Coordinator Bottom Live Totals Footer -->
-                        <div id="coordinatorTotalsFooter" class="bg-baghdad-50 dark:bg-baghdad-950/40 border-t-2 border-baghdad-600 p-4 grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs font-extrabold"></div>
+                        <div id="coordinatorTotalsFooter" class="bg-baghdad-50 dark:bg-baghdad-950/40 border-t-2 border-baghdad-600 p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-extrabold"></div>
                     </div>
                 </section>
 
@@ -524,7 +555,7 @@
 
                         <!-- Advanced Filters Grid -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-                            <input type="text" id="masterSearchText" oninput="renderMasterLog()" placeholder="بحث باسم مسؤول الوفد، نوع الوفد، الوصل..." class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                            <input type="text" id="masterSearchText" oninput="renderMasterLog()" placeholder="بحث باسم مسؤول الوفد، المحاضرين، نوع الوفد..." class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
                             
                             <select id="masterFilterCoord" onchange="renderMasterLog()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
                                 <option value="all">جميع المنسقين</option>
@@ -541,12 +572,9 @@
                             <input type="text" id="masterFilterType" oninput="renderMasterLog()" placeholder="فلترة بنوع الوفد (كتابة)..." class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
 
                             <select id="masterFilterStatus" onchange="renderMasterLog()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
-                                <option value="all">كل الحالات</option>
-                                <option value="completed">السجلات المكتملة</option>
-                                <option value="incomplete">السجلات الناقصة أو المعلقة</option>
-                                <option value="no_receipt">بدون تاريخ أو رقم وصل</option>
+                                <option value="all">كل السجلات</option>
+                                <option value="zero_amount">مبلغ صفري</option>
                                 <option value="upcoming">الوفود القادمة (تاريخ مستقبلي)</option>
-                                <option value="audited">تم التدقيق</option>
                             </select>
 
                             <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -573,6 +601,7 @@
                                     <th class="p-3">#</th>
                                     <th class="p-3">اسم المنسق</th>
                                     <th class="p-3">مسؤول الوفد</th>
+                                    <th class="p-3">المحاضرون</th>
                                     <th class="p-3">التاريخ واليوم</th>
                                     <th class="p-3">المحافظة</th>
                                     <th class="p-3">نوع الوفد</th>
@@ -580,8 +609,6 @@
                                     <th class="p-3">عدد الأفراد</th>
                                     <th class="p-3">عدد الأيام</th>
                                     <th class="p-3">المبلغ</th>
-                                    <th class="p-3">رقم الوصل</th>
-                                    <th class="p-3">حالة السجل</th>
                                     <th class="p-3 no-print">إجراء</th>
                                 </tr>
                             </thead>
@@ -621,7 +648,7 @@
                     <!-- Custom Report Builder & Column Selector -->
                     <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 no-print">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <h3 class="font-display font-extrabold text-base">تخصيص التقرير وتصدير Excel / PDF</h3>
+                            <h3 class="font-display font-extrabold text-base">تخصيص التقرير وتصدير Excel / PDF أفقي</h3>
                             <div class="flex flex-wrap gap-2">
                                 <button onclick="exportCustomReportExcel()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
                                     <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -629,7 +656,7 @@
                                 </button>
                                 <button onclick="window.print()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">
                                     <i data-lucide="file-text" class="w-4 h-4"></i>
-                                    <span>تصدير / طباعة PDF</span>
+                                    <span>تصدير / طباعة PDF أفقي</span>
                                 </button>
                             </div>
                         </div>
@@ -682,7 +709,7 @@
                                 <h4 id="reportPreviewTitle" class="font-display font-extrabold text-base">معاينة التقرير المالي والإداري</h4>
                                 <p id="reportPreviewSummary" class="text-xs text-slate-500"></p>
                             </div>
-                            <span class="text-xs font-bold text-slate-400">برنامج بغداد — RTL</span>
+                            <span class="text-xs font-bold text-slate-400">برنامج بغداد — A4 أفقي RTL</span>
                         </div>
                         <div class="overflow-x-auto">
                             <table id="reportPreviewTable" class="w-full text-right border-collapse whitespace-nowrap text-xs">
@@ -864,6 +891,21 @@
                     </div>
                 </div>
 
+                <!-- Group 1B: Lecturers (المحاضرون المتعددون في الجلسة) -->
+                <div class="p-4 rounded-xl border border-purple-200 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/20 space-y-3">
+                    <div class="flex items-center justify-between border-b border-purple-200/70 dark:border-purple-800/60 pb-2">
+                        <div>
+                            <h4 class="font-extrabold text-sm text-purple-800 dark:text-purple-300">المحاضرون في الجلسة (1، 2، 3، 4 أو أكثر)</h4>
+                            <p class="text-[11px] text-slate-500">أضف أسماء المحاضرين حسب عددهم الفعلي في الجلسة الواحدة</p>
+                        </div>
+                        <button type="button" onclick="addLecturerInputRow()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-sm">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>إضافة محاضر</span>
+                        </button>
+                    </div>
+                    <div id="lecturersInputsContainer" class="space-y-2"></div>
+                </div>
+
                 <!-- Group 2: Delegation Details -->
                 <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
                     <h4 class="font-extrabold text-sm text-blue-700 dark:text-blue-400 border-b border-slate-100 dark:border-slate-800 pb-2">المجموعة الثانية: تفاصيل الوفد</h4>
@@ -903,17 +945,9 @@
                 <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
                     <h4 class="font-extrabold text-sm text-emerald-700 dark:text-emerald-400 border-b border-slate-100 dark:border-slate-800 pb-2">المجموعة الثالثة: المعلومات المالية</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
+                        <div class="sm:col-span-3">
                             <label class="block text-xs font-bold mb-1">المبلغ رقماً (د.ع) *</label>
                             <input type="number" id="delAmount" min="0" step="any" value="0" required oninput="updateTafqeetField()" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold mb-1">رقم الوصل</label>
-                            <input type="text" id="delReceiptNo" placeholder="مثال: 1045" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold mb-1">تاريخ الوصل</label>
-                            <input type="date" id="delReceiptDate" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
                         </div>
                         <div class="sm:col-span-3">
                             <label class="block text-xs font-bold mb-1">المبلغ كتابةً (تفقيط تلقائي)</label>
@@ -930,13 +964,13 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold mb-1">الملاحظات</label>
-                            <textarea id="delNotes" rows="2" placeholder="أي ملاحظات إضافية حول الوفد أو الوصل..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></textarea>
+                            <textarea id="delNotes" rows="2" placeholder="أي ملاحظات إضافية حول الوفد أو المحاضرين..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></textarea>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold mb-1">إرفاق صورة الوصل (اختياري)</label>
+                            <label class="block text-xs font-bold mb-1">إرفاق صورة مرفق (اختياري)</label>
                             <input type="file" id="delReceiptFile" accept="image/*" onchange="handleReceiptImage(event)" class="w-full text-xs file:mr-0 file:ml-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-baghdad-100 file:text-baghdad-800 file:font-bold">
                             <div id="receiptImagePreviewBox" class="mt-2 hidden items-center gap-2">
-                                <img id="receiptImagePreview" src="" alt="معاينة الوصل" class="h-12 w-12 object-cover rounded-lg border">
+                                <img id="receiptImagePreview" src="" alt="معاينة المرفق" class="h-12 w-12 object-cover rounded-lg border">
                                 <button type="button" onclick="clearReceiptImage()" class="text-[11px] text-rose-600 font-bold">إزالة الصورة</button>
                             </div>
                         </div>
@@ -1001,7 +1035,7 @@
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <p class="text-xs text-slate-500">اختر ملف (.xlsx أو .csv) يحتوي على أعمدة: التاريخ، مسؤول الوفد، المحافظة، المنطقة، عدد الوفد، عدد الأيام، تقييم الوفد، نوع الوفد، نوع البرنامج، المبلغ، رقم الوصل.</p>
+            <p class="text-xs text-slate-500">اختر ملف (.xlsx أو .csv) يحتوي على أعمدة: التاريخ، مسؤول الوفد، المحاضرون، المحافظة، المنطقة، عدد الوفد، عدد الأيام، تقييم الوفد، نوع الوفد، نوع البرنامج، المبلغ.</p>
             <input type="file" id="excelImportFile" accept=".xlsx,.xls,.csv" onchange="previewExcelImport(event)" class="w-full text-xs p-3 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
             <div id="importPreviewBox" class="text-xs space-y-2"></div>
             <div class="flex justify-end gap-2 pt-2">
@@ -1076,7 +1110,7 @@
                     <span>كيف يعمل التطبيق دون إنترنت (Offline First)؟</span>
                 </h4>
                 <p class="text-amber-800 dark:text-amber-300 leading-relaxed">
-                    يقوم <strong>Service Worker</strong> المدمج بتخزين واجهة التطبيق والملفات والخطوط والمكتبات محلياً على جهازك، بينما تُحفظ جميع المنسقين والوفود والمبالغ والسجلات فوراً في التخزين المحلي للجهاز دون الحاجة لاتصال إنترنت، مع إمكانية أخذ نسخة احتياطية JSON وتصدير Excel و PDF في أي وقت.
+                    يقوم <strong>Service Worker</strong> المدمج بتخزين واجهة التطبيق والملفات والخطوط والمكتبات محلياً على جهازك، بينما تُحفظ جميع المنسقين والوفود والمحاضرين والمبالغ والسجلات فوراً في التخزين المحلي للجهاز دون الحاجة لاتصال إنترنت.
                 </p>
             </div>
 
@@ -1160,10 +1194,16 @@
             return days[d.getDay()] || "";
         }
 
+        function formatLecturersDisplay(lecturers) {
+            if (!Array.isArray(lecturers) || lecturers.length === 0) return "-";
+            const clean = lecturers.map(x => (typeof x === "string" ? x : x?.name || "")).map(s => s.trim()).filter(Boolean);
+            return clean.length > 0 ? clean.join("، ") : "-";
+        }
+
         /* ==========================================================================
            2. APPLICATION STATE & CLEAN INITIALIZATION
            ========================================================================== */
-        const STORAGE_KEY = "baghdad_delegations_clean_db_v2";
+        const STORAGE_KEY = "baghdad_delegations_clean_db_v3";
 
         const DEFAULT_LISTS = {
             provinces: ["بغداد", "النجف الأشرف", "كربلاء المقدسة", "البصرة", "ذي قار", "واسط", "بابل", "ميسان", "المثنى", "الديوانية", "ديالى", "الأنبار", "صلاح الدين", "نينوى", "كركوك", "أربيل", "السليمانية", "دهوك"],
@@ -1211,13 +1251,19 @@
         }
 
         function loadState() {
-            const raw = localStorage.getItem(STORAGE_KEY);
+            const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("baghdad_delegations_clean_db_v2");
             if (raw) {
                 try {
                     appState = JSON.parse(raw);
                     if (!appState.lists) appState.lists = JSON.parse(JSON.stringify(DEFAULT_LISTS));
                     if (!appState.lists.programs) appState.lists.programs = [...DEFAULT_LISTS.programs];
                     if (!appState.lists.ratings) appState.lists.ratings = [...DEFAULT_LISTS.ratings];
+                    if (!Array.isArray(appState.delegations)) appState.delegations = [];
+                    appState.delegations = appState.delegations.map(d => ({
+                        ...d,
+                        days: Math.max(1, Number(d.days || 1)),
+                        lecturers: Array.isArray(d.lecturers) ? d.lecturers : (d.lecturer ? [{ name: d.lecturer }] : [])
+                    }));
                 } catch (e) {
                     initCleanDatabase();
                 }
@@ -1315,11 +1361,11 @@
             });
 
             const titles = {
-                "dashboard": ["الواجهة الرئيسية والإحصائيات", "نظرة شاملة على حركة الوفود والبيانات المالية لجميع المنسقين"],
+                "dashboard": ["الواجهة الرئيسية والإحصائيات", "نظرة شاملة على حركة الوفود والمحاضرين والبيانات المالية"],
                 "coordinators": ["إدارة المنسقين", "إضافة وتعديل المنسقين والوصول إلى سجلاتهم"],
-                "coordinator-detail": ["صفحة المنسق التفصيلية", "جدول الوفود الكامل مع عدد الأيام والتفقيط والتدقيق"],
+                "coordinator-detail": ["صفحة المنسق التفصيلية", "جدول الوفود والمحاضرين وعدد الأيام والتفقيط"],
                 "master-log": ["سجل المتابعة العام", "جدول موحد لجميع سجلات المنسقين مع فلاتر البحث المتقدمة"],
-                "reports": ["التقارير والتصدير", "استخراج التقارير الدورية والمخصصة بصيغ Excel و PDF"],
+                "reports": ["التقارير والتصدير", "استخراج التقارير الدورية والمخصصة بصيغ Excel و PDF أفقي"],
                 "trash": ["سلة المحذوفات", "استرجاع السجلات المحذوفة"],
                 "settings": ["الإعدادات وسجل التدقيق", "إدارة القوائم، المستخدمين، النسخ الاحتياطي، وسجل العمليات"]
             };
@@ -1348,25 +1394,8 @@
         }
 
         /* ==========================================================================
-           4. RECORD STATUS & PERMISSIONS HELPERS
+           4. PERMISSIONS & HELPERS
            ========================================================================== */
-        function getRecordStatus(d) {
-            if (d.audited) {
-                return { key: "audited", label: "تم التدقيق", badge: "bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200", rowClass: "" };
-            }
-            const missingReceipt = !d.receiptNo || !d.receiptDate;
-            const zeroAmount = Number(d.amount || 0) === 0;
-            if (missingReceipt || zeroAmount) {
-                return {
-                    key: "incomplete",
-                    label: missingReceipt && zeroAmount ? "ناقص (بدون وصل ومبلغ 0)" : (missingReceipt ? "ناقص (بدون وصل)" : "مبلغ صفري"),
-                    badge: "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200",
-                    rowClass: zeroAmount ? "row-zero-amount" : "row-no-receipt"
-                };
-            }
-            return { key: "completed", label: "مكتمل", badge: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200", rowClass: "" };
-        }
-
         function getCoordinatorName(id) {
             return appState.coordinators.find(c => c.id === id)?.name || "غير محدد";
         }
@@ -1410,18 +1439,18 @@
 
             const totalAmount = dels.reduce((s, d) => s + Number(d.amount || 0), 0);
             const totalMembers = dels.reduce((s, d) => s + Number(d.count || 0), 0);
-            const completedCount = dels.filter(d => getRecordStatus(d).key === "completed" || d.audited).length;
-            const incompleteCount = dels.filter(d => getRecordStatus(d).key === "incomplete").length;
-            const noReceiptCount = dels.filter(d => !d.receiptDate || !d.receiptNo).length;
+            const totalDays = dels.reduce((s, d) => s + Number(d.days || 1), 0);
+            const totalLecturers = dels.reduce((s, d) => s + (Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0), 0);
+            const zeroAmountCount = dels.filter(d => Number(d.amount || 0) === 0).length;
             const upcomingList = dels.filter(d => d.date > todayStr);
 
             document.getElementById("kpiTotalAmount").textContent = formatCurrency(totalAmount);
             document.getElementById("kpiTotalAmountWords").textContent = tafqeetIQD(totalAmount);
             document.getElementById("kpiTotalDelegations").textContent = `${dels.length} وفد`;
             document.getElementById("kpiTotalMembers").textContent = `(${totalMembers} فرد)`;
-            document.getElementById("kpiCompletedCount").textContent = `${completedCount} مكتمل`;
-            document.getElementById("kpiIncompleteCount").textContent = `${incompleteCount} ناقص`;
-            document.getElementById("kpiNoReceiptCount").textContent = `${noReceiptCount} وصولات غير مسجلة`;
+            document.getElementById("kpiTotalDays").textContent = `${totalDays} يوم`;
+            document.getElementById("kpiTotalLecturers").textContent = `(${totalLecturers} محاضر)`;
+            document.getElementById("kpiZeroAmountCount").textContent = `${zeroAmountCount} سجلات بمبلغ صفري`;
             document.getElementById("kpiCoordinatorsCount").textContent = `${appState.coordinators.length} منسق`;
             document.getElementById("kpiUpcomingCount").textContent = `${upcomingList.length} قادم`;
 
@@ -1440,15 +1469,15 @@
                     ${upcomingList.length > 0 ? `<button onclick="filterMasterAndGo('upcoming')" class="px-3 py-1.5 bg-purple-600 text-white text-xs font-bold rounded-lg shrink-0">عرض</button>` : ''}
                 </div>
 
-                <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-4 flex items-start justify-between gap-3">
+                <div class="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 rounded-2xl p-4 flex items-start justify-between gap-3">
                     <div class="flex items-start gap-3">
-                        <div class="p-2.5 rounded-xl bg-amber-500 text-white mt-0.5"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+                        <div class="p-2.5 rounded-xl bg-rose-600 text-white mt-0.5"><i data-lucide="wallet" class="w-4 h-4"></i></div>
                         <div>
-                            <h4 class="font-extrabold text-sm text-amber-900 dark:text-amber-200">سجلات تحتاج استكمال بيانات (${incompleteCount})</h4>
-                            <p class="text-xs text-amber-700 dark:text-amber-300 mt-0.5">يوجد ${noReceiptCount} سجل بدون وصل مالي وسجلات بمبالغ صفرية تحتاج متابعة.</p>
+                            <h4 class="font-extrabold text-sm text-rose-900 dark:text-rose-200">السجلات ذات المبلغ الصفري (${zeroAmountCount})</h4>
+                            <p class="text-xs text-rose-700 dark:text-rose-300 mt-0.5">إجمالي المحاضرين المسجلين: ${totalLecturers} محاضر • إجمالي الأيام: ${totalDays} يوم.</p>
                         </div>
                     </div>
-                    ${incompleteCount > 0 ? `<button onclick="filterMasterAndGo('incomplete')" class="px-3 py-1.5 bg-amber-600 text-white text-xs font-bold rounded-lg shrink-0">مراجعة</button>` : ''}
+                    ${zeroAmountCount > 0 ? `<button onclick="filterMasterAndGo('zero_amount')" class="px-3 py-1.5 bg-rose-600 text-white text-xs font-bold rounded-lg shrink-0">مراجعة</button>` : ''}
                 </div>
             `;
 
@@ -1825,13 +1854,15 @@
             if (!coord) {
                 document.getElementById("detailCoordName").textContent = "لا يوجد منسق محدد";
                 document.getElementById("detailCoordMeta").textContent = "يرجى إضافة منسق أولاً";
-                document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="19" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
+                document.getElementById("coordPrintTitle").textContent = "سجل وفود المنسق";
+                document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="17" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
                 document.getElementById("coordinatorTotalsFooter").innerHTML = "";
                 return;
             }
 
             document.getElementById("detailCoordName").textContent = `سجل المنسق: ${coord.name}`;
-            document.getElementById("detailCoordMeta").textContent = `${coord.phone ? 'هاتف: ' + coord.phone + ' • ' : ''}إدارة كاملة للوفود والأيام والمبالغ والتفقيط`;
+            document.getElementById("detailCoordMeta").textContent = `${coord.phone ? 'هاتف: ' + coord.phone + ' • ' : ''}إدارة كاملة للوفود والمحاضرين والأيام والمبالغ والتفقيط`;
+            document.getElementById("coordPrintTitle").textContent = `تقرير وسجل المنسق: ${coord.name}`;
 
             const provSel = document.getElementById("coordProvinceFilter");
             const curProv = provSel.value;
@@ -1847,29 +1878,24 @@
             const totalAmount = coordDels.reduce((s, d) => s + Number(d.amount || 0), 0);
             const totalMembers = coordDels.reduce((s, d) => s + Number(d.count || 0), 0);
             const totalDays = coordDels.reduce((s, d) => s + Number(d.days || 1), 0);
-            const incompleteCount = coordDels.filter(d => getRecordStatus(d).key === "incomplete").length;
+            const totalLecturers = coordDels.reduce((s, d) => s + (Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0), 0);
 
             document.getElementById("coordinatorTotalsFooter").innerHTML = `
                 <div>إجمالي المبالغ: <span class="text-emerald-700 dark:text-emerald-400">${formatCurrency(totalAmount)}</span></div>
                 <div>إجمالي الوفود: <span>${coordDels.length}</span></div>
                 <div>إجمالي الأفراد: <span>${totalMembers}</span></div>
                 <div>إجمالي الأيام: <span class="text-amber-700 dark:text-amber-400">${totalDays} يوم</span></div>
-                <div>عدد السجلات: <span>${coordDels.length}</span></div>
-                <div>غير المكتملة: <span class="text-rose-600 dark:text-rose-400">${incompleteCount}</span></div>
+                <div>إجمالي المحاضرين: <span class="text-purple-700 dark:text-purple-400">${totalLecturers} محاضر</span></div>
             `;
 
             const search = document.getElementById("coordSearchInput").value.trim().toLowerCase();
-            const statusFilter = document.getElementById("coordStatusFilter").value;
             const provFilter = document.getElementById("coordProvinceFilter").value;
 
             let rows = coordDels.filter(d => {
-                const st = getRecordStatus(d).key;
-                if (statusFilter === "audited" && !d.audited) return false;
-                if (statusFilter === "completed" && st !== "completed" && !d.audited) return false;
-                if (statusFilter === "incomplete" && st !== "incomplete") return false;
                 if (provFilter !== "all" && d.province !== provFilter) return false;
                 if (search) {
-                    const hay = `${d.leader} ${d.assistant} ${d.area} ${d.type} ${d.program} ${d.receiptNo} ${d.notes} ${d.days || ''}`.toLowerCase();
+                    const lecStr = formatLecturersDisplay(d.lecturers);
+                    const hay = `${d.leader} ${d.assistant} ${lecStr} ${d.area} ${d.type} ${d.program} ${d.notes} ${d.days || ''}`.toLowerCase();
                     if (!hay.includes(search)) return false;
                 }
                 return true;
@@ -1877,21 +1903,22 @@
 
             const tbody = document.getElementById("coordinatorTableBody");
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="19" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات وفود مطابقة للبحث حالياً</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="17" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات وفود مطابقة للبحث حالياً</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = rows.map((d, idx) => {
-                const st = getRecordStatus(d);
                 const daysVal = Number(d.days || 1);
+                const zeroClass = Number(d.amount) === 0 ? "row-zero-amount" : "";
+                const lecDisplay = formatLecturersDisplay(d.lecturers);
                 return `
-                    <tr class="${st.rowClass} hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+                    <tr class="${zeroClass} hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
                         <td class="p-3 font-bold text-slate-500">${idx + 1}</td>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st.badge}">${st.label}</span></td>
                         <td class="p-3 font-semibold">${d.date}</td>
                         <td class="p-3 text-slate-500">${d.day || getArabicDayName(d.date)}</td>
                         <td class="p-3 font-extrabold">${d.leader}</td>
                         <td class="p-3 text-slate-500">${d.assistant || "-"}</td>
+                        <td class="p-3 font-bold text-purple-700 dark:text-purple-300">${lecDisplay}</td>
                         <td class="p-3 font-bold">${d.province}</td>
                         <td class="p-3">${d.area || "-"}</td>
                         <td class="p-3 font-bold text-center">${d.count}</td>
@@ -1900,15 +1927,10 @@
                         <td class="p-3 font-semibold">${d.type || "-"}</td>
                         <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || "-"}</span></td>
                         <td class="p-3 font-black ${Number(d.amount) === 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'}">${formatCurrency(d.amount)}</td>
-                        <td class="p-3 text-[11px] text-slate-600 dark:text-slate-300 max-w-xs truncate" title="${tafqeetIQD(d.amount)}">${tafqeetIQD(d.amount)}</td>
-                        <td class="p-3 font-mono font-bold">${d.receiptNo || '<span class="text-rose-500">غير مسجل</span>'}</td>
-                        <td class="p-3">${d.receiptDate || '<span class="text-rose-500">بدون تاريخ</span>'}</td>
-                        <td class="p-3 max-w-xs truncate" title="${d.notes || ''}">${d.notes || "-"}</td>
+                        <td class="p-3 text-[11px] text-slate-600 dark:text-slate-300 max-w-xs">${tafqeetIQD(d.amount)}</td>
+                        <td class="p-3 max-w-xs">${d.notes || "-"}</td>
                         <td class="p-3 no-print">
                             <div class="flex items-center justify-center gap-1">
-                                <button onclick="toggleAuditRecord('${d.id}')" title="تبديل حالة التدقيق" class="p-1.5 rounded-lg ${d.audited ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-blue-600'}">
-                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                                </button>
                                 <button onclick="openDelegationModal('${d.id}')" title="تعديل" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-emerald-600">
                                     <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
                                 </button>
@@ -1928,8 +1950,54 @@
         }
 
         /* ==========================================================================
-           7. ADD / EDIT / DUPLICATE / AUDIT / DELETE DELEGATION FORM
+           7. LECTURERS DYNAMIC ROWS & DELEGATION FORM
            ========================================================================== */
+        function addLecturerInputRow(name = "") {
+            const container = document.getElementById("lecturersInputsContainer");
+            if (!container) return;
+            const index = container.children.length + 1;
+            const div = document.createElement("div");
+            div.className = "lecturer-input-row flex items-center gap-2";
+            div.innerHTML = `
+                <span class="w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200 text-[11px] font-black flex items-center justify-center shrink-0 lecturer-index">${index}</span>
+                <input type="text" value="${String(name).replace(/"/g, '&quot;')}" placeholder="اسم المحاضر..." class="lecturer-name-input flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-purple-500">
+                <button type="button" onclick="removeLecturerInputRow(this)" title="حذف المحاضر" class="p-2 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/50 text-rose-600 transition shrink-0">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+            `;
+            container.appendChild(div);
+            refreshLecturerRowIndices();
+            lucide.createIcons();
+        }
+
+        function removeLecturerInputRow(btn) {
+            const container = document.getElementById("lecturersInputsContainer");
+            const row = btn.closest(".lecturer-input-row");
+            if (!row || !container) return;
+            if (container.children.length <= 1) {
+                const inp = row.querySelector(".lecturer-name-input");
+                if (inp) inp.value = "";
+                return;
+            }
+            row.remove();
+            refreshLecturerRowIndices();
+        }
+
+        function refreshLecturerRowIndices() {
+            const rows = document.querySelectorAll("#lecturersInputsContainer .lecturer-input-row");
+            rows.forEach((r, idx) => {
+                const badge = r.querySelector(".lecturer-index");
+                if (badge) badge.textContent = idx + 1;
+            });
+        }
+
+        function collectLecturersFromForm() {
+            const inputs = document.querySelectorAll("#lecturersInputsContainer .lecturer-name-input");
+            return Array.from(inputs)
+                .map(inp => ({ name: (inp.value || "").trim() }))
+                .filter(item => item.name !== "");
+        }
+
         function populateDelegationFormSelects() {
             document.getElementById("delCoordinatorId").innerHTML = appState.coordinators.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
             document.getElementById("delProvince").innerHTML = appState.lists.provinces.map(p => `<option value="${p}">${p}</option>`).join("");
@@ -1996,6 +2064,8 @@
             }
             populateDelegationFormSelects();
             clearReceiptImage();
+            const lecContainer = document.getElementById("lecturersInputsContainer");
+            lecContainer.innerHTML = "";
 
             if (delId) {
                 const d = appState.delegations.find(x => x.id === delId);
@@ -2014,9 +2084,15 @@
                 document.getElementById("delType").value = d.type || "";
                 document.getElementById("delProgram").value = d.program || appState.lists.programs[0];
                 document.getElementById("delAmount").value = d.amount;
-                document.getElementById("delReceiptNo").value = d.receiptNo || "";
-                document.getElementById("delReceiptDate").value = d.receiptDate || "";
                 document.getElementById("delNotes").value = d.notes || "";
+
+                const existingLecturers = Array.isArray(d.lecturers) ? d.lecturers.map(x => typeof x === "string" ? x : x.name).filter(Boolean) : [];
+                if (existingLecturers.length > 0) {
+                    existingLecturers.forEach(name => addLecturerInputRow(name));
+                } else {
+                    addLecturerInputRow("");
+                }
+
                 if (d.receiptImage) {
                     tempReceiptBase64 = d.receiptImage;
                     document.getElementById("receiptImagePreview").src = tempReceiptBase64;
@@ -2039,9 +2115,8 @@
                 document.getElementById("delType").value = "";
                 document.getElementById("delProgram").value = appState.lists.programs[0] || "";
                 document.getElementById("delAmount").value = 0;
-                document.getElementById("delReceiptNo").value = "";
-                document.getElementById("delReceiptDate").value = "";
                 document.getElementById("delNotes").value = "";
+                addLecturerInputRow("");
             }
             updateTafqeetField();
             document.getElementById("delegationModal").classList.remove("hidden");
@@ -2059,6 +2134,7 @@
             const leader = document.getElementById("delLeader").value.trim();
             const days = Math.max(1, Number(document.getElementById("delDays").value || 1));
             const amount = Number(document.getElementById("delAmount").value || 0);
+            const lecturers = collectLecturersFromForm();
 
             if (!id) {
                 const duplicate = appState.delegations.find(x =>
@@ -2078,6 +2154,7 @@
                 day: getArabicDayName(date),
                 leader,
                 assistant: document.getElementById("delAssistant").value.trim(),
+                lecturers,
                 days,
                 province: document.getElementById("delProvince").value,
                 area: document.getElementById("delArea").value.trim(),
@@ -2086,8 +2163,6 @@
                 type: document.getElementById("delType").value.trim(),
                 program: document.getElementById("delProgram").value,
                 amount,
-                receiptNo: document.getElementById("delReceiptNo").value.trim(),
-                receiptDate: document.getElementById("delReceiptDate").value,
                 notes: document.getElementById("delNotes").value.trim(),
                 receiptImage: tempReceiptBase64,
                 updatedBy: getCurrentUserLabel(),
@@ -2100,18 +2175,17 @@
                 appState.delegations[idx] = { ...appState.delegations[idx], ...payload };
                 addAuditLog(
                     "تعديل سجل وفد",
-                    `تعديل وفد "${leader}" (${days} يوم) (${getCoordinatorName(coordId)}) | المبلغ السابق: ${formatCurrency(oldAmt)} ← الجديد: ${formatCurrency(amount)}`
+                    `تعديل وفد "${leader}" (${days} يوم • ${lecturers.length} محاضر) | المبلغ السابق: ${formatCurrency(oldAmt)} ← الجديد: ${formatCurrency(amount)}`
                 );
                 showToast("تم تحديث بيانات الوفد وحفظها");
             } else {
                 appState.delegations.unshift({
                     id: "d" + Date.now(),
-                    audited: false,
                     ...payload
                 });
                 addAuditLog(
                     "إضافة سجل وفد",
-                    `إضافة وفد "${leader}" (${days} يوم) للمنسق ${getCoordinatorName(coordId)} بمبلغ ${formatCurrency(amount)}`
+                    `إضافة وفد "${leader}" (${days} يوم • ${lecturers.length} محاضر) للمنسق ${getCoordinatorName(coordId)} بمبلغ ${formatCurrency(amount)}`
                 );
                 showToast("تم حفظ الوفد وتحديث الإحصائيات تلقائياً");
             }
@@ -2128,8 +2202,7 @@
             const copy = {
                 ...orig,
                 id: "d" + Date.now(),
-                audited: false,
-                receiptNo: "",
+                lecturers: Array.isArray(orig.lecturers) ? JSON.parse(JSON.stringify(orig.lecturers)) : [],
                 notes: (orig.notes ? orig.notes + " - " : "") + "نسخة من سجل سابق",
                 updatedBy: getCurrentUserLabel(),
                 updatedAt: new Date().toLocaleString('ar-IQ')
@@ -2139,21 +2212,6 @@
             saveState();
             renderCoordinatorTable();
             showToast("تم نسخ السجل لإنشاء سجل جديد");
-        }
-
-        function toggleAuditRecord(id) {
-            if (appState.settings.currentUser !== "admin") {
-                return showToast("وضع علامة 'تم التدقيق' متاح للمدير الرئيسي", "warning");
-            }
-            const d = appState.delegations.find(x => x.id === id);
-            if (!d) return;
-            d.audited = !d.audited;
-            d.updatedBy = getCurrentUserLabel();
-            d.updatedAt = new Date().toLocaleString('ar-IQ');
-            addAuditLog("تدقيق سجل", `${d.audited ? 'اعتماد وتدقيق' : 'إلغاء تدقيق'} سجل الوفد "${d.leader}"`);
-            saveState();
-            renderCoordinatorTable();
-            showToast(d.audited ? "تم وضع علامة: تم التدقيق ✓" : "تم إلغاء علامة التدقيق");
         }
 
         function deleteDelegation(id) {
@@ -2183,6 +2241,7 @@
             const sum = list.reduce((s, d) => s + Number(d.amount || 0), 0);
             const mems = list.reduce((s, d) => s + Number(d.count || 0), 0);
             const daysSum = list.reduce((s, d) => s + Number(d.days || 1), 0);
+            const lecCount = list.reduce((s, d) => s + (Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0), 0);
             const dates = list.map(d => d.date).filter(Boolean).sort();
             const period = dates.length > 0 ? `${dates[0]} إلى ${dates[dates.length - 1]}` : "لا توجد تواريخ";
 
@@ -2192,6 +2251,7 @@
 👤 المنسق: ${coord.name}
 🗓️ الفترة الزمنية: ${period}
 🚌 عدد الوفود: ${list.length}
+🎤 عدد المحاضرين: ${lecCount}
 ⏳ مجموع الأيام: ${daysSum} يوم
 👥 عدد الأفراد: ${mems}
 💰 مجموع المبالغ: ${formatCurrency(sum)}
@@ -2262,15 +2322,12 @@
                 if (dFrom && d.date < dFrom) return false;
                 if (dTo && d.date > dTo) return false;
 
-                const recSt = getRecordStatus(d).key;
-                if (st === "completed" && recSt !== "completed" && !d.audited) return false;
-                if (st === "incomplete" && recSt !== "incomplete") return false;
-                if (st === "no_receipt" && (d.receiptDate && d.receiptNo)) return false;
+                if (st === "zero_amount" && Number(d.amount || 0) !== 0) return false;
                 if (st === "upcoming" && d.date <= todayStr) return false;
-                if (st === "audited" && !d.audited) return false;
 
                 if (txt) {
-                    const hay = `${d.leader} ${getCoordinatorName(d.coordinatorId)} ${d.type} ${d.program} ${d.receiptNo} ${d.area}`.toLowerCase();
+                    const lecStr = formatLecturersDisplay(d.lecturers);
+                    const hay = `${d.leader} ${getCoordinatorName(d.coordinatorId)} ${lecStr} ${d.type} ${d.program} ${d.area}`.toLowerCase();
                     if (!hay.includes(txt)) return false;
                 }
                 return true;
@@ -2285,17 +2342,18 @@
 
             const tbody = document.getElementById("masterTableBody");
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="13" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="12" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = rows.map((d, i) => {
-                const st = getRecordStatus(d);
+                const zeroClass = Number(d.amount) === 0 ? "row-zero-amount" : "";
                 return `
-                    <tr class="${st.rowClass} hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <tr class="${zeroClass} hover:bg-slate-50 dark:hover:bg-slate-800/50">
                         <td class="p-3 font-bold text-slate-400">${i + 1}</td>
                         <td class="p-3 font-bold text-baghdad-800 dark:text-baghdad-400">${getCoordinatorName(d.coordinatorId)}</td>
                         <td class="p-3 font-extrabold">${d.leader}</td>
+                        <td class="p-3 font-semibold text-purple-700 dark:text-purple-300">${formatLecturersDisplay(d.lecturers)}</td>
                         <td class="p-3">${d.date} (${d.day || getArabicDayName(d.date)})</td>
                         <td class="p-3">${d.province}</td>
                         <td class="p-3">${d.type || '-'}</td>
@@ -2303,8 +2361,6 @@
                         <td class="p-3 font-bold text-center">${d.count}</td>
                         <td class="p-3 font-extrabold text-center text-amber-700 dark:text-amber-400">${Number(d.days || 1)}</td>
                         <td class="p-3 font-black text-emerald-600">${formatCurrency(d.amount)}</td>
-                        <td class="p-3 font-mono">${d.receiptNo || '-'}</td>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st.badge}">${st.label}</span></td>
                         <td class="p-3 no-print">
                             <button onclick="openDelegationModal('${d.id}')" class="text-xs text-blue-600 hover:underline font-bold">تعديل</button>
                         </td>
@@ -2323,6 +2379,8 @@
             { key: "day", label: "اليوم", default: true },
             { key: "leader", label: "مسؤول الوفد", default: true },
             { key: "assistant", label: "المساعد", default: false },
+            { key: "lecturers", label: "المحاضرون", default: true },
+            { key: "lecturersCount", label: "عدد المحاضرين", default: false },
             { key: "province", label: "المحافظة", default: true },
             { key: "area", label: "المنطقة", default: false },
             { key: "count", label: "العدد", default: true },
@@ -2332,8 +2390,6 @@
             { key: "program", label: "نوع البرنامج", default: true },
             { key: "amount", label: "المبلغ رقماً", default: true },
             { key: "amountWords", label: "المبلغ كتابةً", default: true },
-            { key: "receiptNo", label: "رقم الوصل", default: true },
-            { key: "receiptDate", label: "تاريخ الوصل", default: false },
             { key: "notes", label: "الملاحظات", default: false }
         ];
 
@@ -2397,6 +2453,7 @@
         }
 
         function mapRowValue(d, key, index) {
+            const lecArr = Array.isArray(d.lecturers) ? d.lecturers.map(x => (typeof x === "string" ? x : x?.name || "")).map(s => s.trim()).filter(Boolean) : [];
             switch (key) {
                 case "seq": return index + 1;
                 case "coordinator": return getCoordinatorName(d.coordinatorId);
@@ -2404,6 +2461,8 @@
                 case "day": return d.day || getArabicDayName(d.date);
                 case "leader": return d.leader;
                 case "assistant": return d.assistant || "-";
+                case "lecturers": return lecArr.length > 0 ? lecArr.join("، ") : "-";
+                case "lecturersCount": return lecArr.length;
                 case "province": return d.province;
                 case "area": return d.area || "-";
                 case "count": return Number(d.count || 0);
@@ -2413,8 +2472,6 @@
                 case "program": return d.program || "-";
                 case "amount": return Number(d.amount || 0);
                 case "amountWords": return tafqeetIQD(d.amount);
-                case "receiptNo": return d.receiptNo || "-";
-                case "receiptDate": return d.receiptDate || "-";
                 case "notes": return d.notes || "-";
                 default: return "";
             }
@@ -2426,9 +2483,10 @@
             const totalAmt = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
             const totalCnt = rows.reduce((s, d) => s + Number(d.count || 0), 0);
             const totalDays = rows.reduce((s, d) => s + Number(d.days || 1), 0);
+            const totalLec = rows.reduce((s, d) => s + (Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0), 0);
 
             document.getElementById("reportPreviewSummary").textContent =
-                `عدد السجلات: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي الأيام: ${totalDays} • إجمالي المبالغ: ${formatCurrency(totalAmt)} (${tafqeetIQD(totalAmt)})`;
+                `عدد السجلات: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي الأيام: ${totalDays} • إجمالي المحاضرين: ${totalLec} • إجمالي المبالغ: ${formatCurrency(totalAmt)} (${tafqeetIQD(totalAmt)})`;
 
             document.getElementById("reportTableHead").innerHTML =
                 `<tr>${cols.map(c => `<th class="p-2.5 border border-slate-200 dark:border-slate-700">${c.label}</th>`).join("")}</tr>`;
@@ -2448,6 +2506,7 @@
                     if (c.key === "seq") return `<td class="p-2.5">الإجمالي</td>`;
                     if (c.key === "count") return `<td class="p-2.5">${totalCnt}</td>`;
                     if (c.key === "days") return `<td class="p-2.5 text-amber-700 dark:text-amber-400">${totalDays}</td>`;
+                    if (c.key === "lecturersCount") return `<td class="p-2.5 text-purple-700 dark:text-purple-400">${totalLec}</td>`;
                     if (c.key === "amount") return `<td class="p-2.5 text-emerald-700 dark:text-emerald-400">${formatCurrency(totalAmt)}</td>`;
                     if (c.key === "amountWords") return `<td class="p-2.5 text-[11px]">${tafqeetIQD(totalAmt)}</td>`;
                     return `<td class="p-2.5"></td>`;
@@ -2474,11 +2533,13 @@
             let sumAmt = 0;
             let sumCnt = 0;
             let sumDays = 0;
+            let sumLec = 0;
 
             rows.forEach((d, idx) => {
                 sumAmt += Number(d.amount || 0);
                 sumCnt += Number(d.count || 0);
                 sumDays += Number(d.days || 1);
+                sumLec += Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0;
                 aoa.push(cols.map(c => mapRowValue(d, c.key, idx)));
             });
 
@@ -2486,6 +2547,7 @@
                 if (c.key === "seq") return "الإجمالي الكلي";
                 if (c.key === "count") return sumCnt;
                 if (c.key === "days") return sumDays;
+                if (c.key === "lecturersCount") return sumLec;
                 if (c.key === "amount") return sumAmt;
                 if (c.key === "amountWords") return tafqeetIQD(sumAmt);
                 return "";
@@ -2493,32 +2555,32 @@
 
             const ws = XLSX.utils.aoa_to_sheet(aoa);
             ws['!views'] = [{ RTL: true }];
-            ws['!cols'] = cols.map(c => ({ wch: c.key === "amountWords" ? 38 : 18 }));
+            ws['!cols'] = cols.map(c => ({ wch: c.key === "amountWords" ? 38 : (c.key === "lecturers" ? 28 : 18) }));
 
-            // Sheet 2: Coordinators & Programs Summary inside the same Excel file
             const summaryMap = {};
             rows.forEach(d => {
                 const cname = getCoordinatorName(d.coordinatorId);
                 if (!summaryMap[cname]) {
-                    summaryMap[cname] = { delegations: 0, members: 0, days: 0, amount: 0 };
+                    summaryMap[cname] = { delegations: 0, lecturers: 0, members: 0, days: 0, amount: 0 };
                 }
                 summaryMap[cname].delegations += 1;
+                summaryMap[cname].lecturers += Array.isArray(d.lecturers) ? d.lecturers.filter(x => (x.name || '').trim()).length : 0;
                 summaryMap[cname].members += Number(d.count || 0);
                 summaryMap[cname].days += Number(d.days || 1);
                 summaryMap[cname].amount += Number(d.amount || 0);
             });
 
             const summaryAoa = [
-                ["المنسق", "عدد الوفود", "إجمالي الأفراد", "إجمالي الأيام", "إجمالي المبالغ (د.ع)", "المبلغ كتابةً"]
+                ["المنسق", "عدد الوفود", "عدد المحاضرين", "إجمالي الأفراد", "إجمالي الأيام", "إجمالي المبالغ (د.ع)", "المبلغ كتابةً"]
             ];
             Object.entries(summaryMap).forEach(([cname, st]) => {
-                summaryAoa.push([cname, st.delegations, st.members, st.days, st.amount, tafqeetIQD(st.amount)]);
+                summaryAoa.push([cname, st.delegations, st.lecturers, st.members, st.days, st.amount, tafqeetIQD(st.amount)]);
             });
-            summaryAoa.push(["المجموع العام", rows.length, sumCnt, sumDays, sumAmt, tafqeetIQD(sumAmt)]);
+            summaryAoa.push(["المجموع العام", rows.length, sumLec, sumCnt, sumDays, sumAmt, tafqeetIQD(sumAmt)]);
 
             const wsSummary = XLSX.utils.aoa_to_sheet(summaryAoa);
             wsSummary['!views'] = [{ RTL: true }];
-            wsSummary['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 38 }];
+            wsSummary['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 38 }];
 
             const wb = XLSX.utils.book_new();
             wb.Workbook = { Views: [{ RTL: true }] };
@@ -2577,6 +2639,13 @@
                 const date = r["التاريخ"] || new Date().toISOString().split('T')[0];
                 const leader = String(r["مسؤول الوفد"] || r["leader"] || "").trim();
                 if (!leader) return;
+                const rawLec = String(r["المحاضرون"] || r["المحاضر"] || "");
+                const lecturers = rawLec
+                    .split(/[،,;]+/)
+                    .map(s => s.trim())
+                    .filter(Boolean)
+                    .map(name => ({ name }));
+
                 appState.delegations.unshift({
                     id: "d" + Date.now() + Math.random().toString(36).slice(2, 6),
                     coordinatorId: activeCoordinatorId,
@@ -2584,6 +2653,7 @@
                     day: getArabicDayName(date),
                     leader,
                     assistant: r["المساعد"] || r["مساعد مسؤول الوفد"] || "",
+                    lecturers,
                     days: Math.max(1, Number(r["عدد الأيام"] || r["الأيام"] || r["days"] || 1)),
                     province: r["المحافظة"] || "بغداد",
                     area: r["المنطقة"] || "",
@@ -2592,10 +2662,7 @@
                     type: r["نوع الوفد"] || "",
                     program: r["نوع البرنامج"] || appState.lists.programs[0] || "برنامج عام",
                     amount: Number(r["المبلغ رقماً"] || r["المبلغ"] || 0),
-                    receiptNo: String(r["رقم الوصل"] || ""),
-                    receiptDate: r["تاريخ الوصل"] || "",
                     notes: r["الملاحظات"] || "مستورد من ملف Excel",
-                    audited: false,
                     updatedBy: getCurrentUserLabel(),
                     updatedAt: new Date().toLocaleString('ar-IQ')
                 });
@@ -2868,7 +2935,7 @@
             }
 
             const swCode = `
-                const CACHE_NAME = 'baghdad-pwa-cache-v1';
+                const CACHE_NAME = 'baghdad-pwa-cache-v2';
                 self.addEventListener('install', (event) => {
                     self.skipWaiting();
                     event.waitUntil(
