@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -61,9 +61,13 @@
             white-space: nowrap;
         }
 
+        .print-only-section {
+            display: none;
+        }
+
         @page {
             size: A4 landscape;
-            margin: 6mm;
+            margin: 8mm;
         }
 
         @media print {
@@ -72,6 +76,7 @@
                 print-color-adjust: exact !important;
             }
             .no-print { display: none !important; }
+            .print-only-section { display: block !important; }
             html, body, main, section, .flex, .flex-1, .overflow-x-auto, .overflow-y-auto, .max-h-80, .max-h-56 {
                 overflow: visible !important;
                 max-height: none !important;
@@ -84,8 +89,9 @@
             body {
                 background: #fff !important;
                 color: #000 !important;
-                font-size: 8.5px !important;
+                font-size: 9px !important;
                 direction: rtl !important;
+                line-height: 1.45 !important;
             }
             .print-area {
                 width: 100% !important;
@@ -105,19 +111,27 @@
                 border-collapse: collapse !important;
                 width: 100% !important;
                 table-layout: auto !important;
-                font-size: 8px !important;
+                font-size: 8.5px !important;
+                margin-bottom: 10px !important;
             }
             th, td {
                 border: 1px solid #475569 !important;
-                padding: 3px 4px !important;
+                padding: 5px 6px !important;
                 color: #000 !important;
+                text-align: center !important;
                 white-space: normal !important;
                 word-break: normal !important;
                 overflow-wrap: break-word !important;
                 vertical-align: middle !important;
+                line-height: 1.4 !important;
             }
-            th.nowrap-cell, td.nowrap-cell {
-                white-space: nowrap !important;
+            th {
+                background-color: #ecfdf5 !important;
+                font-weight: 800 !important;
+            }
+            tfoot td {
+                background-color: #fef3c7 !important;
+                font-weight: 900 !important;
             }
             thead { display: table-header-group; }
             tr { break-inside: avoid; page-break-inside: avoid; }
@@ -587,11 +601,11 @@
                             <span id="coordPrintDateBadge" class="text-[11px] text-slate-500"></span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table class="w-full text-right border-collapse text-xs">
+                            <table class="w-full text-center border-collapse text-xs">
                                 <thead>
                                     <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
                                         <th class="p-2.5 nowrap-cell">#</th>
-                                        <th class="p-2.5 nowrap-cell">التاريخ</th>
+                                        <th class="p-2.5 nowrap-cell">الفترة (من - إلى)</th>
                                         <th class="p-2.5 nowrap-cell">اليوم</th>
                                         <th class="p-2.5">مسؤول الوفد</th>
                                         <th class="p-2.5">مساعد المسؤول</th>
@@ -616,6 +630,9 @@
 
                         <!-- Coordinator Bottom Live Totals Footer -->
                         <div id="coordinatorTotalsFooter" class="bg-baghdad-50 dark:bg-baghdad-950/40 border-t-2 border-baghdad-600 p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-extrabold"></div>
+
+                        <!-- Dedicated Print/PDF Breakdown by Lecturer + Final Summary -->
+                        <div id="coordPrintLecturersBreakdown" class="print-only-section p-4 border-t border-slate-300 space-y-2"></div>
                     </div>
                 </section>
 
@@ -683,7 +700,7 @@
                     </div>
 
                     <div class="print-area bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
-                        <table class="w-full text-right border-collapse text-xs">
+                        <table class="w-full text-center border-collapse text-xs">
                             <thead>
                                 <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
                                     <th class="p-2.5 nowrap-cell">#</th>
@@ -691,7 +708,7 @@
                                     <th class="p-2.5">مسؤول الوفد</th>
                                     <th class="p-2.5">المحاضرون وحضور كل محاضر</th>
                                     <th class="p-2.5 nowrap-cell">حضور الجلسة</th>
-                                    <th class="p-2.5 nowrap-cell">التاريخ واليوم</th>
+                                    <th class="p-2.5 nowrap-cell">الفترة (من - إلى)</th>
                                     <th class="p-2.5 nowrap-cell">المحافظة</th>
                                     <th class="p-2.5">نوع الوفد</th>
                                     <th class="p-2.5">نوع البرنامج</th>
@@ -832,13 +849,13 @@
                         </div>
                     </div>
 
-                    <!-- Report Preview Table -->
-                    <div class="print-area bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <!-- Report Preview Table + Printable Lecturer & Final Summary -->
+                    <div class="print-area bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
                         <div class="print-official-header hidden">
                             <div id="repPrintOrgTitle" class="font-extrabold text-sm"></div>
                             <div class="text-[9px] text-slate-600">برنامج بغداد — النظام الإداري والمالي للوفود</div>
                         </div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                             <div>
                                 <h4 id="reportPreviewTitle" class="font-display font-extrabold text-base">معاينة التقرير المالي والإداري</h4>
                                 <p id="reportPreviewSummary" class="text-xs text-slate-500"></p>
@@ -846,41 +863,41 @@
                             <span class="text-xs font-bold text-slate-400">برنامج بغداد — A4 RTL</span>
                         </div>
                         <div class="overflow-x-auto">
-                            <table id="reportPreviewTable" class="w-full text-right border-collapse text-xs">
+                            <table id="reportPreviewTable" class="w-full text-center border-collapse text-xs">
                                 <thead id="reportTableHead" class="bg-slate-100 dark:bg-slate-800 font-extrabold"></thead>
                                 <tbody id="reportTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
                                 <tfoot id="reportTableFoot" class="bg-baghdad-50 dark:bg-baghdad-950/50 font-black border-t-2 border-baghdad-600"></tfoot>
                             </table>
                         </div>
-                    </div>
 
-                    <!-- Per-Lecturer Statistics Table -->
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 no-print">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h4 class="font-display font-extrabold text-base flex items-center gap-2 text-purple-800 dark:text-purple-300">
-                                    <i data-lucide="mic-2" class="w-5 h-5"></i>
-                                    <span>إحصائية تفصيلية لكل محاضر (حسب البيانات المفلترة)</span>
-                                </h4>
-                                <p class="text-xs text-slate-500">يعرض كل محاضر بدون تكرار الاسم، عدد الجلسات، وإجمالي حضوره</p>
+                        <!-- Per-Lecturer Session Attendance Table (Shown on Screen & PDF) -->
+                        <div class="space-y-3 pt-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                                <div>
+                                    <h4 class="font-display font-extrabold text-base flex items-center gap-2 text-purple-800 dark:text-purple-300">
+                                        <i data-lucide="mic-2" class="w-5 h-5"></i>
+                                        <span>جدول المحاضرين وحضور كل جلسة</span>
+                                    </h4>
+                                    <p class="text-xs text-slate-500">عمود «اسم المحاضر» وعمود «عدد الحضور» لكل جلسة مع إحصائية نهائية لعدد الجلسات والحضور والوفود</p>
+                                </div>
+                                <button onclick="exportLecturersStatsExcel()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    <span>تصدير إحصائية المحاضرين Excel</span>
+                                </button>
                             </div>
-                            <button onclick="exportLecturersStatsExcel()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold">
-                                <i data-lucide="download" class="w-4 h-4"></i>
-                                <span>تصدير إحصائية المحاضرين Excel</span>
-                            </button>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-right border-collapse text-xs">
-                                <thead>
-                                    <tr class="bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 border-b border-purple-200 dark:border-purple-800 font-extrabold">
-                                        <th class="p-2.5">#</th>
-                                        <th class="p-2.5">اسم المحاضر</th>
-                                        <th class="p-2.5">عدد الجلسات</th>
-                                        <th class="p-2.5">إجمالي حضور المحاضر</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="lecturerStatsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
-                            </table>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-center border-collapse text-xs">
+                                    <thead>
+                                        <tr class="bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800 font-extrabold">
+                                            <th class="p-2.5">اسم المحاضر</th>
+                                            <th class="p-2.5">عدد الحضور</th>
+                                            <th class="p-2.5">الوفد / التاريخ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lecturerStatsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                                    <tfoot id="lecturerStatsTableFoot" class="bg-amber-50 dark:bg-amber-950/40 font-black border-t-2 border-amber-500"></tfoot>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -898,12 +915,12 @@
                     </div>
 
                     <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
-                        <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                        <table class="w-full text-center border-collapse whitespace-nowrap text-xs">
                             <thead>
                                 <tr class="bg-slate-100 dark:bg-slate-800 font-extrabold">
                                     <th class="p-3">مسؤول الوفد</th>
                                     <th class="p-3">المنسق</th>
-                                    <th class="p-3">التاريخ</th>
+                                    <th class="p-3">الفترة</th>
                                     <th class="p-3">المحافظة</th>
                                     <th class="p-3">نوع البرنامج</th>
                                     <th class="p-3">المبلغ</th>
@@ -1004,7 +1021,7 @@
                             <span>سجل التعديلات والعمليات (Audit Log)</span>
                         </h3>
                         <div class="overflow-x-auto max-h-80">
-                            <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
+                            <table class="w-full text-center border-collapse whitespace-nowrap text-xs">
                                 <thead>
                                     <tr class="bg-slate-100 dark:bg-slate-800 font-extrabold">
                                         <th class="p-3">الوقت والتاريخ</th>
@@ -1040,19 +1057,27 @@
 
                 <!-- Group 1: Delegation Info -->
                 <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-                    <h4 class="font-extrabold text-sm text-baghdad-700 dark:text-baghdad-400 border-b border-slate-100 dark:border-slate-800 pb-2">المجموعة الأولى: معلومات الوفد</h4>
+                    <h4 class="font-extrabold text-sm text-baghdad-700 dark:text-baghdad-400 border-b border-slate-100 dark:border-slate-800 pb-2">المجموعة الأولى: معلومات الوفد والفترة الزمنية</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <div>
                             <label class="block text-xs font-bold mb-1">المنسق *</label>
                             <select id="delCoordinatorId" required class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none"></select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold mb-1">التاريخ *</label>
-                            <input type="date" id="delDate" required onchange="updateAutoDayName()" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
+                            <label class="block text-xs font-bold mb-1">تاريخ أول يوم *</label>
+                            <input type="date" id="delDate" required onchange="updateAutoDayAndEndDate()" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold mb-1">اليوم (تلقائي)</label>
-                            <input type="text" id="delDay" readonly class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 font-bold text-baghdad-700 dark:text-baghdad-400 outline-none">
+                            <label class="block text-xs font-bold mb-1">عدد أيام الوفد *</label>
+                            <input type="number" id="delDays" min="1" step="1" value="1" required oninput="updateAutoDayAndEndDate()" placeholder="مثلاً: 3" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-slate-800 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">تاريخ آخر يوم (تلقائي)</label>
+                            <input type="date" id="delEndDate" readonly class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 font-bold text-baghdad-700 dark:text-baghdad-400 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1">اليوم الأول (تلقائي)</label>
+                            <input type="text" id="delDay" readonly class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 font-bold text-slate-700 dark:text-slate-300 outline-none">
                         </div>
                         <div>
                             <label class="block text-xs font-bold mb-1">مسؤول الوفد *</label>
@@ -1062,11 +1087,8 @@
                             <label class="block text-xs font-bold mb-1">مساعد مسؤول الوفد</label>
                             <input type="text" id="delAssistant" placeholder="اختياري" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
                         </div>
-                        <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold mb-1">عدد أيام الوفد (يدوي) *</label>
-                            <input type="number" id="delDays" min="1" step="1" value="1" required placeholder="أدخل عدد الأيام يدوياً" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-slate-800 outline-none">
-                        </div>
                     </div>
+                    <p id="delDateRangeHint" class="text-[11px] font-bold text-baghdad-700 dark:text-baghdad-400"></p>
                 </div>
 
                 <!-- Group 1B: Lecturers, Per-Lecturer Attendance & Session Attendance -->
@@ -1311,7 +1333,7 @@
 
     <script>
         /* ==========================================================================
-           1. FORMATTERS & LECTURER HELPERS
+           1. FORMATTERS, DATE RANGE CALCULATION & LECTURER HELPERS
            ========================================================================== */
         function formatCurrency(amount) {
             const n = Number(amount || 0);
@@ -1325,6 +1347,25 @@
             if (parts.length !== 3) return "";
             const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
             return days[d.getDay()] || "";
+        }
+
+        function calculateEndDate(startDateStr, daysCount) {
+            if (!startDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(startDateStr)) return "";
+            const days = Math.max(1, Number(daysCount || 1));
+            const parts = startDateStr.split("-");
+            const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            dt.setDate(dt.getDate() + (days - 1));
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const d = String(dt.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatPeriodRange(startDateStr, daysCount) {
+            if (!startDateStr) return "-";
+            const endStr = calculateEndDate(startDateStr, daysCount);
+            if (!endStr || endStr === startDateStr) return startDateStr;
+            return `${startDateStr} إلى ${endStr}`;
         }
 
         function normalizeLecturers(lecturers) {
@@ -1429,9 +1470,11 @@
                         const normLec = normalizeLecturers(d.lecturers || (d.lecturer ? [{ name: d.lecturer, attendance: d.attendanceCount || 0 }] : []));
                         const lecSum = normLec.reduce((s, x) => s + Number(x.attendance || 0), 0);
                         const sessAtt = Number(d.attendanceCount || 0) > 0 ? Number(d.attendanceCount) : lecSum;
+                        const daysVal = Math.max(1, Number(d.days || 1));
                         return {
                             ...d,
-                            days: Math.max(1, Number(d.days || 1)),
+                            days: daysVal,
+                            endDate: d.endDate || calculateEndDate(d.date, daysVal),
                             attendanceCount: sessAtt,
                             amountDate: d.amountDate || d.date || "",
                             lecturers: normLec
@@ -1745,23 +1788,29 @@
             if (appState.coordinators.length === 0) {
                 return showToast("لا يوجد منسقون مسجلون لتصدير أسمائهم", "warning");
             }
-            const aoa = [
-                ["ت", "اسم المنسق", "رقم الهاتف / ملاحظة", "عدد الوفود", "العدد الإجمالي للوفود", "إجمالي المبالغ (د.ع)"]
-            ];
-            appState.coordinators.forEach((c, idx) => {
+            const rowsData = appState.coordinators.map((c, idx) => {
                 const cDels = appState.delegations.filter(d => d.coordinatorId === c.id);
                 const mems = cDels.reduce((s, d) => s + Number(d.count || 0), 0);
                 const sum = cDels.reduce((s, d) => s + Number(d.amount || 0), 0);
-                aoa.push([idx + 1, c.name, c.phone || "-", cDels.length, mems, sum]);
+                return [idx + 1, c.name, c.phone || "-", cDels.length, mems, sum];
             });
-
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!views'] = [{ RTL: true }];
-            ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 22 }, { wch: 14 }, { wch: 20 }, { wch: 20 }];
-            const wb = XLSX.utils.book_new();
-            wb.Workbook = { Views: [{ RTL: true }] };
-            XLSX.utils.book_append_sheet(wb, ws, "أسماء المنسقين");
-            XLSX.writeFile(wb, `أسماء_المنسقين_برنامج_بغداد.xlsx`);
+            const totalRow = [
+                "الإجمالي",
+                "",
+                "",
+                appState.delegations.length,
+                appState.delegations.reduce((s, d) => s + Number(d.count || 0), 0),
+                appState.delegations.reduce((s, d) => s + Number(d.amount || 0), 0)
+            ];
+            exportStyledExcel({
+                title: "تقرير أسماء المنسقين — برنامج بغداد",
+                headers: ["ت", "اسم المنسق", "رقم الهاتف / ملاحظة", "عدد الوفود", "العدد الإجمالي للوفود", "إجمالي المبالغ (د.ع)"],
+                rows: rowsData,
+                totalRow,
+                colWidths: [8, 28, 22, 14, 20, 22],
+                sheetName: "أسماء المنسقين",
+                fileName: "أسماء_المنسقين_برنامج_بغداد.xlsx"
+            });
             showToast("تم تصدير ملف أسماء المنسقين بنجاح ✓");
         }
 
@@ -1772,24 +1821,24 @@
             const yearStr = document.getElementById("annualStatsYearSelect")?.value || String(new Date().getFullYear());
             const st = computeAnnualStatsForYear(yearStr);
 
-            const aoa = [
-                ["البيان الإحصائي النهائي للسنة", "القيمة", "ملاحظات"],
+            const rowsData = [
                 ["السنة المالية / الإدارية", st.year, ""],
                 ["عدد المنسقين", st.coordinatorsCount, `إجمالي المنسقين في النظام: ${appState.coordinators.length}`],
                 ["عدد الوفود", st.delegationsCount, ""],
                 ["العدد الإجمالي لكل الوفود", st.totalMembers, `إجمالي حضور الجلسات: ${st.totalAttendance}`],
                 ["عدد المحاضرين (بدون تكرار الاسم)", st.uniqueLecturersCount, st.uniqueLecturersList.join("، ") || "-"],
-                ["عدد الجلسات", st.sessionsCount, ""],
-                ["إجمالي المبالغ (د.ع)", st.totalAmount, ""]
+                ["عدد الجلسات", st.sessionsCount, ""]
             ];
 
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!views'] = [{ RTL: true }];
-            ws['!cols'] = [{ wch: 36 }, { wch: 22 }, { wch: 45 }];
-            const wb = XLSX.utils.book_new();
-            wb.Workbook = { Views: [{ RTL: true }] };
-            XLSX.utils.book_append_sheet(wb, ws, `إحصائية_${yearStr}`);
-            XLSX.writeFile(wb, `إحصائية_نهائية_سنة_${yearStr}_برنامج_بغداد.xlsx`);
+            exportStyledExcel({
+                title: `الإحصائية النهائية للسنة (${st.year}) — برنامج بغداد`,
+                headers: ["البيان الإحصائي", "القيمة", "ملاحظات"],
+                rows: rowsData,
+                totalRow: ["إجمالي مبالغ السنة (د.ع)", st.totalAmount, `سنة ${st.year}`],
+                colWidths: [38, 22, 48],
+                sheetName: `إحصائية_${yearStr}`,
+                fileName: `إحصائية_نهائية_سنة_${yearStr}_برنامج_بغداد.xlsx`
+            });
             showToast(`تم تصدير الإحصائية النهائية لسنة ${yearStr} بنجاح ✓`);
         }
 
@@ -1827,7 +1876,7 @@
                         <div>
                             <h4 class="font-extrabold text-sm text-purple-900 dark:text-purple-200">تنبيه الوفود القادمة (${upcomingList.length})</h4>
                             <p class="text-xs text-purple-700 dark:text-purple-300 mt-0.5">
-                                ${upcomingList.length > 0 ? upcomingList.map(u => `${u.leader} (${u.date})`).join(" • ") : "لا توجد وفود مجدولة بتواريخ قادمة حالياً."}
+                                ${upcomingList.length > 0 ? upcomingList.map(u => `${u.leader} (${formatPeriodRange(u.date, u.days)})`).join(" • ") : "لا توجد وفود مجدولة بتواريخ قادمة حالياً."}
                             </p>
                         </div>
                     </div>
@@ -2232,11 +2281,12 @@
                 document.getElementById("coordPrintTitle").textContent = "سجل وفود المنسق";
                 document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="18" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
                 document.getElementById("coordinatorTotalsFooter").innerHTML = "";
+                document.getElementById("coordPrintLecturersBreakdown").innerHTML = "";
                 return;
             }
 
             document.getElementById("detailCoordName").textContent = `سجل المنسق: ${coord.name}`;
-            document.getElementById("detailCoordMeta").textContent = `${coord.phone ? 'هاتف: ' + coord.phone + ' • ' : ''}إدارة كاملة للوفود والمحاضرين وحضور كل محاضر والجلسة والأيام والمبالغ وتاريخ المبلغ`;
+            document.getElementById("detailCoordMeta").textContent = `${coord.phone ? 'هاتف: ' + coord.phone + ' • ' : ''}إدارة كاملة للوفود والمحاضرين وحضور كل محاضر والجلسة وعدد الأيام والمبالغ وتاريخ المبلغ`;
             document.getElementById("coordPrintTitle").textContent = `تقرير وسجل المنسق: ${coord.name}`;
 
             const provSel = document.getElementById("coordProvinceFilter");
@@ -2282,13 +2332,60 @@
                 if (provFilter !== "all" && d.province !== provFilter) return false;
                 if (search) {
                     const lecStr = formatLecturersDisplay(d.lecturers);
-                    const hay = `${d.leader} ${d.assistant} ${lecStr} ${d.area} ${d.type} ${d.program} ${d.notes} ${d.days || ''} ${getSessionAttendanceValue(d)} ${d.amountDate || ''}`.toLowerCase();
+                    const periodStr = formatPeriodRange(d.date, d.days);
+                    const hay = `${d.leader} ${d.assistant} ${lecStr} ${periodStr} ${d.area} ${d.type} ${d.program} ${d.notes} ${d.days || ''} ${getSessionAttendanceValue(d)} ${d.amountDate || ''}`.toLowerCase();
                     if (!hay.includes(search)) return false;
                 }
                 return true;
             });
 
             rows = sortRowsList(rows, sortMode);
+
+            // Build printable lecturer session table + final summary for PDF export
+            const sessionRows = [];
+            rows.forEach(d => {
+                const lecList = normalizeLecturers(d.lecturers);
+                if (lecList.length > 0) {
+                    lecList.forEach(lec => {
+                        sessionRows.push({
+                            name: lec.name,
+                            attendance: Number(lec.attendance || 0),
+                            meta: `${d.leader} (${formatPeriodRange(d.date, d.days)})`
+                        });
+                    });
+                }
+            });
+            const totalSessionsCount = sessionRows.length;
+            const totalLecAttendance = sessionRows.reduce((s, r) => s + r.attendance, 0);
+            const totalDelegationsCount = rows.length;
+
+            const printBreakdownEl = document.getElementById("coordPrintLecturersBreakdown");
+            if (printBreakdownEl) {
+                printBreakdownEl.innerHTML = `
+                    <div class="font-extrabold text-[10px] mb-1">جدول المحاضرين وحضور كل جلسة</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>اسم المحاضر</th>
+                                <th>عدد الحضور</th>
+                                <th>الوفد / الفترة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sessionRows.length > 0
+                                ? sessionRows.map(sr => `<tr><td>${sr.name}</td><td>${sr.attendance}</td><td>${sr.meta}</td></tr>`).join("")
+                                : `<tr><td colspan="3">لا توجد جلسات محاضرين مسجلة</td></tr>`
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>الإحصائية النهائية</td>
+                                <td colspan="2">عدد الجلسات: ${totalSessionsCount} &nbsp;|&nbsp; عدد الحضور: ${totalLecAttendance} &nbsp;|&nbsp; عدد الوفود: ${totalDelegationsCount}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                `;
+            }
 
             const tbody = document.getElementById("coordinatorTableBody");
             if (rows.length === 0) {
@@ -2301,10 +2398,11 @@
                 const attVal = getSessionAttendanceValue(d);
                 const zeroClass = Number(d.amount) === 0 ? "row-zero-amount" : "";
                 const lecDisplay = formatLecturersDisplay(d.lecturers);
+                const periodDisplay = formatPeriodRange(d.date, daysVal);
                 return `
                     <tr class="${zeroClass} hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
                         <td class="p-2.5 font-bold text-slate-500 nowrap-cell">${idx + 1}</td>
-                        <td class="p-2.5 font-semibold nowrap-cell">${d.date || "-"}</td>
+                        <td class="p-2.5 font-semibold nowrap-cell">${periodDisplay}</td>
                         <td class="p-2.5 text-slate-500 nowrap-cell">${d.day || getArabicDayName(d.date)}</td>
                         <td class="p-2.5 font-extrabold">${d.leader}</td>
                         <td class="p-2.5 text-slate-500">${d.assistant || "-"}</td>
@@ -2475,9 +2573,19 @@
             showToast(`تمت إضافة البرنامج "${trimmed}" واختياره`);
         }
 
-        function updateAutoDayName() {
+        function updateAutoDayAndEndDate() {
             const dateVal = document.getElementById("delDate").value;
+            const daysVal = Math.max(1, Number(document.getElementById("delDays").value || 1));
+            const endVal = calculateEndDate(dateVal, daysVal);
+
             document.getElementById("delDay").value = getArabicDayName(dateVal);
+            document.getElementById("delEndDate").value = endVal;
+
+            const hintEl = document.getElementById("delDateRangeHint");
+            if (hintEl && dateVal) {
+                hintEl.textContent = `الفترة المحسوبة (${daysVal} ${daysVal === 1 ? 'يوم' : 'أيام'}): من ${dateVal} إلى ${endVal} (${getArabicDayName(endVal)})`;
+            }
+
             const amtDateEl = document.getElementById("delAmountDate");
             if (amtDateEl && !amtDateEl.dataset.manual && dateVal) {
                 amtDateEl.value = dateVal;
@@ -2530,10 +2638,10 @@
                 document.getElementById("delId").value = d.id;
                 document.getElementById("delCoordinatorId").value = d.coordinatorId;
                 document.getElementById("delDate").value = d.date;
+                document.getElementById("delDays").value = Number(d.days || 1);
                 document.getElementById("delDay").value = d.day || getArabicDayName(d.date);
                 document.getElementById("delLeader").value = d.leader;
                 document.getElementById("delAssistant").value = d.assistant || "";
-                document.getElementById("delDays").value = Number(d.days || 1);
                 document.getElementById("delProvince").value = d.province;
                 document.getElementById("delArea").value = d.area || "";
                 document.getElementById("delCount").value = d.count;
@@ -2569,10 +2677,10 @@
                 document.getElementById("delId").value = "";
                 document.getElementById("delCoordinatorId").value = presetCoordId || activeCoordinatorId || (appState.coordinators[0]?.id || "");
                 document.getElementById("delDate").value = todayStr;
+                document.getElementById("delDays").value = 1;
                 document.getElementById("delDay").value = getArabicDayName(todayStr);
                 document.getElementById("delLeader").value = "";
                 document.getElementById("delAssistant").value = "";
-                document.getElementById("delDays").value = 1;
                 document.getElementById("delArea").value = "";
                 document.getElementById("delCount").value = 1;
                 document.getElementById("delRating").value = "جيد";
@@ -2584,6 +2692,7 @@
                 document.getElementById("delNotes").value = "";
                 addLecturerInputRow("", 0);
             }
+            updateAutoDayAndEndDate();
             amtDateEl.addEventListener("change", () => { amtDateEl.dataset.manual = "true"; }, { once: true });
             checkAmountNotice();
             document.getElementById("delegationModal").classList.remove("hidden");
@@ -2600,6 +2709,7 @@
             const date = document.getElementById("delDate").value;
             const leader = document.getElementById("delLeader").value.trim();
             const days = Math.max(1, Number(document.getElementById("delDays").value || 1));
+            const endDate = calculateEndDate(date, days);
             const lecturers = collectLecturersFromForm();
             const lecSum = lecturers.reduce((s, x) => s + Number(x.attendance || 0), 0);
             const rawSessAtt = Number(document.getElementById("delAttendanceCount").value || 0);
@@ -2622,6 +2732,7 @@
             const payload = {
                 coordinatorId: coordId,
                 date,
+                endDate,
                 day: getArabicDayName(date),
                 leader,
                 assistant: document.getElementById("delAssistant").value.trim(),
@@ -2648,7 +2759,7 @@
                 appState.delegations[idx] = { ...appState.delegations[idx], ...payload };
                 addAuditLog(
                     "تعديل سجل وفد",
-                    `تعديل وفد "${leader}" (${days} يوم • ${lecturers.length} محاضر • حضور الجلسة ${attendanceCount}) | المبلغ السابق: ${formatCurrency(oldAmt)} ← الجديد: ${formatCurrency(amount)}`
+                    `تعديل وفد "${leader}" (${days} يوم: ${date} إلى ${endDate} • ${lecturers.length} محاضر • حضور الجلسة ${attendanceCount}) | المبلغ السابق: ${formatCurrency(oldAmt)} ← الجديد: ${formatCurrency(amount)}`
                 );
                 showToast("تم تحديث بيانات الوفد وحفظها");
             } else {
@@ -2658,7 +2769,7 @@
                 });
                 addAuditLog(
                     "إضافة سجل وفد",
-                    `إضافة وفد "${leader}" (${days} يوم • ${lecturers.length} محاضر • حضور الجلسة ${attendanceCount}) للمنسق ${getCoordinatorName(coordId)} بمبلغ ${formatCurrency(amount)}`
+                    `إضافة وفد "${leader}" (${days} يوم: ${date} إلى ${endDate} • ${lecturers.length} محاضر • حضور الجلسة ${attendanceCount}) للمنسق ${getCoordinatorName(coordId)} بمبلغ ${formatCurrency(amount)}`
                 );
                 showToast("تم حفظ الوفد وتحديث الإحصائيات تلقائياً");
             }
@@ -2716,8 +2827,12 @@
             const att = list.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
             const daysSum = list.reduce((s, d) => s + Number(d.days || 1), 0);
             const lecCount = list.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
-            const dates = list.map(d => d.date).filter(Boolean).sort();
-            const period = dates.length > 0 ? `${dates[0]} إلى ${dates[dates.length - 1]}` : "لا توجد تواريخ";
+
+            const starts = list.map(d => d.date).filter(Boolean).sort();
+            const ends = list.map(d => calculateEndDate(d.date, d.days)).filter(Boolean).sort();
+            const period = (starts.length > 0 && ends.length > 0)
+                ? `${starts[0]} إلى ${ends[ends.length - 1]}`
+                : "لا توجد تواريخ";
 
             const txt =
 `📌 ملخص بيانات المنسق — برنامج بغداد
@@ -2834,7 +2949,7 @@
                         <td class="p-2.5 font-extrabold">${d.leader}</td>
                         <td class="p-2.5 font-semibold text-purple-700 dark:text-purple-300">${formatLecturersDisplay(d.lecturers)}</td>
                         <td class="p-2.5 font-extrabold text-center text-indigo-700 dark:text-indigo-400 nowrap-cell">${getSessionAttendanceValue(d)}</td>
-                        <td class="p-2.5 nowrap-cell">${d.date} (${d.day || getArabicDayName(d.date)})</td>
+                        <td class="p-2.5 nowrap-cell">${formatPeriodRange(d.date, d.days)}</td>
                         <td class="p-2.5 nowrap-cell">${d.province}</td>
                         <td class="p-2.5">${d.type || '-'}</td>
                         <td class="p-2.5"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || '-'}</span></td>
@@ -2851,12 +2966,12 @@
         }
 
         /* ==========================================================================
-           9. REPORTS, LECTURER STATS, MONTHLY/YEARLY EXPORTS & EXCEL IMPORT
+           9. REPORTS, LECTURER SESSION TABLE, STYLLED EXCEL & PDF EXPORT
            ========================================================================== */
         const REPORT_COLUMNS = [
             { key: "seq", label: "ت", default: true },
             { key: "coordinator", label: "المنسق", default: true },
-            { key: "date", label: "التاريخ", default: true },
+            { key: "period", label: "الفترة (من - إلى)", default: true },
             { key: "day", label: "اليوم", default: true },
             { key: "leader", label: "مسؤول الوفد", default: true },
             { key: "assistant", label: "المساعد", default: false },
@@ -2929,7 +3044,7 @@
             const ym = document.getElementById("exportSpecificMonthInput")?.value;
             if (!ym) return showToast("اختر الشهر أولاً", "warning");
             const rows = getMonthRows(ym);
-            exportSheetXLSX(rows, `تقرير_شهر_${ym}_برنامج_بغداد.xlsx`, `شهر_${ym}`);
+            exportSheetXLSX(rows, `تقرير_شهر_${ym}_برنامج_بغداد.xlsx`, `شهر_${ym}`, `تقرير شهر ${ym} — برنامج بغداد`);
         }
 
         function previewSpecificMonthReport() {
@@ -2950,7 +3065,7 @@
             const yr = document.getElementById("exportSpecificYearSelect")?.value;
             if (!yr) return showToast("اختر السنة أولاً", "warning");
             const rows = getYearRows(yr);
-            exportSheetXLSX(rows, `تقرير_سنة_${yr}_برنامج_بغداد.xlsx`, `سنة_${yr}`);
+            exportSheetXLSX(rows, `تقرير_سنة_${yr}_برنامج_بغداد.xlsx`, `سنة_${yr}`, `التقرير السنوي لسنة ${yr} — برنامج بغداد`);
         }
 
         function previewSpecificYearReport() {
@@ -2986,6 +3101,23 @@
             });
         }
 
+        function getSessionEntriesFromRows(rows) {
+            const list = [];
+            rows.forEach(d => {
+                const lecList = normalizeLecturers(d.lecturers);
+                lecList.forEach(lec => {
+                    const key = lec.name.replace(/\s+/g, " ").trim();
+                    if (!key) return;
+                    list.push({
+                        name: key,
+                        attendance: Number(lec.attendance || 0),
+                        meta: `${d.leader} (${formatPeriodRange(d.date, d.days)})`
+                    });
+                });
+            });
+            return list;
+        }
+
         function computePerLecturerStats(rows) {
             const map = {};
             rows.forEach(d => {
@@ -3003,40 +3135,59 @@
 
         function renderLecturerStatsTable(rows) {
             const tbody = document.getElementById("lecturerStatsTableBody");
-            if (!tbody) return;
-            const stats = computePerLecturerStats(rows);
-            if (stats.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400 font-bold">لا توجد بيانات محاضرين ضمن الفترة المحددة</td></tr>`;
-                return;
+            const tfoot = document.getElementById("lecturerStatsTableFoot");
+            if (!tbody || !tfoot) return;
+
+            const sessionEntries = getSessionEntriesFromRows(rows);
+            const totalSessions = sessionEntries.length;
+            const totalAttendance = sessionEntries.reduce((s, r) => s + r.attendance, 0);
+            const totalDelegations = rows.length;
+
+            if (sessionEntries.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-slate-400 font-bold">لا توجد بيانات محاضرين ضمن الفترة المحددة</td></tr>`;
+            } else {
+                tbody.innerHTML = sessionEntries.map(st => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="p-2.5 font-extrabold text-purple-800 dark:text-purple-300">${st.name}</td>
+                        <td class="p-2.5 font-black text-indigo-700 dark:text-indigo-400">${st.attendance}</td>
+                        <td class="p-2.5 text-slate-600 dark:text-slate-300">${st.meta}</td>
+                    </tr>
+                `).join("");
             }
-            tbody.innerHTML = stats.map((st, idx) => `
-                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                    <td class="p-2.5 font-bold text-slate-400">${idx + 1}</td>
-                    <td class="p-2.5 font-extrabold text-purple-800 dark:text-purple-300">${st.name}</td>
-                    <td class="p-2.5 font-bold">${st.sessions}</td>
-                    <td class="p-2.5 font-black text-indigo-700 dark:text-indigo-400">${st.attendance}</td>
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td class="p-2.5 font-black text-amber-900 dark:text-amber-200">إحصائية نهائية</td>
+                    <td colspan="2" class="p-2.5 font-black text-slate-900 dark:text-white">
+                        عدد الجلسات: ${totalSessions} &nbsp; • &nbsp; عدد الحضور: ${totalAttendance} &nbsp; • &nbsp; عدد الوفود: ${totalDelegations}
+                    </td>
                 </tr>
-            `).join("");
+            `;
         }
 
         function exportLecturersStatsExcel() {
             if (typeof XLSX === "undefined") return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
             const rows = getReportFilteredData();
-            const stats = computePerLecturerStats(rows);
-            if (stats.length === 0) return showToast("لا توجد بيانات محاضرين لتصديرها", "warning");
+            const sessionEntries = getSessionEntriesFromRows(rows);
+            if (sessionEntries.length === 0) return showToast("لا توجد بيانات محاضرين لتصديرها", "warning");
 
-            const aoa = [
-                ["ت", "اسم المحاضر", "عدد الجلسات", "إجمالي حضور المحاضر"],
-                ...stats.map((s, i) => [i + 1, s.name, s.sessions, s.attendance]),
-                ["الإجمالي", "", stats.reduce((s, x) => s + x.sessions, 0), stats.reduce((s, x) => s + x.attendance, 0)]
-            ];
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!views'] = [{ RTL: true }];
-            ws['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 16 }, { wch: 20 }];
-            const wb = XLSX.utils.book_new();
-            wb.Workbook = { Views: [{ RTL: true }] };
-            XLSX.utils.book_append_sheet(wb, ws, "إحصائية المحاضرين");
-            XLSX.writeFile(wb, `إحصائية_المحاضرين_برنامج_بغداد.xlsx`);
+            const totalSessions = sessionEntries.length;
+            const totalAttendance = sessionEntries.reduce((s, r) => s + r.attendance, 0);
+            const totalDelegations = rows.length;
+
+            exportStyledExcel({
+                title: "جدول المحاضرين وحضور الجلسات — برنامج بغداد",
+                headers: ["اسم المحاضر", "عدد الحضور", "الوفد / الفترة"],
+                rows: sessionEntries.map(s => [s.name, s.attendance, s.meta]),
+                totalRow: [
+                    "إحصائية نهائية",
+                    totalAttendance,
+                    `عدد الجلسات: ${totalSessions} | عدد الحضور: ${totalAttendance} | عدد الوفود: ${totalDelegations}`
+                ],
+                colWidths: [28, 18, 34],
+                sheetName: "إحصائية المحاضرين",
+                fileName: "إحصائية_المحاضرين_برنامج_بغداد.xlsx"
+            });
             showToast("تم تصدير إحصائية المحاضرين بنجاح ✓");
         }
 
@@ -3045,7 +3196,7 @@
             switch (key) {
                 case "seq": return index + 1;
                 case "coordinator": return getCoordinatorName(d.coordinatorId);
-                case "date": return d.date;
+                case "period": return formatPeriodRange(d.date, d.days);
                 case "day": return d.day || getArabicDayName(d.date);
                 case "leader": return d.leader;
                 case "assistant": return d.assistant || "-";
@@ -3077,7 +3228,7 @@
             const totalLec = rows.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
 
             document.getElementById("reportPreviewSummary").textContent =
-                `عدد السجلات: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي حضور الجلسات: ${totalAtt} • إجمالي الأيام: ${totalDays} • إجمالي المحاضرين: ${totalLec} • إجمالي المبالغ: ${formatCurrency(totalAmt)}`;
+                `عدد الوفود: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي حضور الجلسات: ${totalAtt} • إجمالي الأيام: ${totalDays} • إجمالي المحاضرين: ${totalLec} • إجمالي المبالغ: ${formatCurrency(totalAmt)}`;
 
             document.getElementById("reportTableHead").innerHTML =
                 `<tr>${cols.map(c => `<th class="p-2 border border-slate-200 dark:border-slate-700">${c.label}</th>`).join("")}</tr>`;
@@ -3107,7 +3258,102 @@
             renderLecturerStatsTable(rows);
         }
 
-        function exportSheetXLSX(rows, fileName, sheetName) {
+        function createCellStyle({ fontSize = 11, bold = false, fillRgb = null, textRgb = "0F172A", align = "center" }) {
+            const thinBorder = { style: "thin", color: { rgb: "64748B" } };
+            const style = {
+                font: {
+                    name: "Arial",
+                    sz: fontSize,
+                    bold: bold,
+                    color: { rgb: textRgb }
+                },
+                alignment: {
+                    horizontal: align,
+                    vertical: "center",
+                    wrapText: true
+                },
+                border: {
+                    top: thinBorder,
+                    bottom: thinBorder,
+                    left: thinBorder,
+                    right: thinBorder
+                }
+            };
+            if (fillRgb) {
+                style.fill = {
+                    patternType: "solid",
+                    fgColor: { rgb: fillRgb }
+                };
+            }
+            return style;
+        }
+
+        function appendStyledTableToSheet(ws, startRowIdx, titleText, headers, dataRows, totalRowValues) {
+            const colCount = Math.max(headers.length, 1);
+            const titleStyle = createCellStyle({ fontSize: 16, bold: true, fillRgb: "ECFDF5", textRgb: "064E3B", align: "center" });
+            const headerStyle = createCellStyle({ fontSize: 11, bold: true, fillRgb: "F1F5F9", textRgb: "0F172A", align: "center" });
+            const bodyStyle = createCellStyle({ fontSize: 11, bold: false, fillRgb: null, textRgb: "1E293B", align: "center" });
+            const totalStyle = createCellStyle({ fontSize: 12, bold: true, fillRgb: "FEF3C7", textRgb: "065F46", align: "center" });
+
+            // Row 0 of block: Main Title (Size 16, Bold, Light Fill)
+            const titleRow = [];
+            for (let c = 0; c < colCount; c++) {
+                titleRow.push({ v: c === 0 ? titleText : "", t: "s", s: titleStyle });
+            }
+            XLSX.utils.sheet_add_aoa(ws, [titleRow], { origin: { r: startRowIdx, c: 0 } });
+            if (colCount > 1) {
+                ws["!merges"] = ws["!merges"] || [];
+                ws["!merges"].push({ s: { r: startRowIdx, c: 0 }, e: { r: startRowIdx, c: colCount - 1 } });
+            }
+            ws["!rows"] = ws["!rows"] || [];
+            ws["!rows"][startRowIdx] = { hpt: 28 };
+
+            // Header row
+            const hdrRowIdx = startRowIdx + 1;
+            const hdrCells = headers.map(h => ({ v: h ?? "", t: typeof h === "number" ? "n" : "s", s: headerStyle }));
+            XLSX.utils.sheet_add_aoa(ws, [hdrCells], { origin: { r: hdrRowIdx, c: 0 } });
+            ws["!rows"][hdrRowIdx] = { hpt: 22 };
+
+            // Data rows
+            let curR = hdrRowIdx + 1;
+            dataRows.forEach(rArr => {
+                const rowCells = rArr.map(val => {
+                    const isNum = typeof val === "number" && !Number.isNaN(val);
+                    return { v: val ?? "", t: isNum ? "n" : "s", s: bodyStyle };
+                });
+                XLSX.utils.sheet_add_aoa(ws, [rowCells], { origin: { r: curR, c: 0 } });
+                ws["!rows"][curR] = { hpt: 20 };
+                curR++;
+            });
+
+            // Total / Result row (Bold, Light Fill)
+            if (totalRowValues && totalRowValues.length > 0) {
+                const totCells = totalRowValues.map(val => {
+                    const isNum = typeof val === "number" && !Number.isNaN(val);
+                    return { v: val ?? "", t: isNum ? "n" : "s", s: totalStyle };
+                });
+                XLSX.utils.sheet_add_aoa(ws, [totCells], { origin: { r: curR, c: 0 } });
+                ws["!rows"][curR] = { hpt: 24 };
+                curR++;
+            }
+
+            return curR + 1;
+        }
+
+        function exportStyledExcel({ title, headers, rows, totalRow, colWidths, sheetName, fileName }) {
+            const ws = XLSX.utils.aoa_to_sheet([]);
+            ws["!views"] = [{ RTL: true }];
+            if (colWidths && colWidths.length > 0) {
+                ws["!cols"] = colWidths.map(w => ({ wch: w }));
+            }
+            appendStyledTableToSheet(ws, 0, title, headers, rows, totalRow);
+            const wb = XLSX.utils.book_new();
+            wb.Workbook = { Views: [{ RTL: true }] };
+            XLSX.utils.book_append_sheet(wb, ws, sheetName || "التقرير");
+            XLSX.writeFile(wb, fileName);
+        }
+
+        function exportSheetXLSX(rows, fileName, sheetName, customTitle = null) {
             if (typeof XLSX === "undefined") {
                 showToast("مكتبة الإكسل غير محمّلة بعد؛ تأكد من اتصال الإنترنت وحدّث الصفحة", "error");
                 return;
@@ -3122,23 +3368,23 @@
                 cols = REPORT_COLUMNS.filter(c => c.default);
             }
 
-            const aoa = [cols.map(c => c.label)];
+            const headers = cols.map(c => c.label);
             let sumAmt = 0;
             let sumCnt = 0;
             let sumAtt = 0;
             let sumDays = 0;
             let sumLec = 0;
 
-            rows.forEach((d, idx) => {
+            const dataRows = rows.map((d, idx) => {
                 sumAmt += Number(d.amount || 0);
                 sumCnt += Number(d.count || 0);
                 sumAtt += getSessionAttendanceValue(d);
                 sumDays += Number(d.days || 1);
                 sumLec += extractLecturerNames(d.lecturers).length;
-                aoa.push(cols.map(c => mapRowValue(d, c.key, idx)));
+                return cols.map(c => mapRowValue(d, c.key, idx));
             });
 
-            aoa.push(cols.map(c => {
+            const totalRow = cols.map(c => {
                 if (c.key === "seq") return "الإجمالي الكلي";
                 if (c.key === "count") return sumCnt;
                 if (c.key === "attendanceCount") return sumAtt;
@@ -3146,12 +3392,33 @@
                 if (c.key === "lecturersCount") return sumLec;
                 if (c.key === "amount") return sumAmt;
                 return "";
-            }));
+            });
 
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
-            ws['!views'] = [{ RTL: true }];
-            ws['!cols'] = cols.map(c => ({ wch: c.key === "lecturers" ? 32 : 18 }));
+            const ws = XLSX.utils.aoa_to_sheet([]);
+            ws["!views"] = [{ RTL: true }];
+            ws["!cols"] = cols.map(c => ({ wch: c.key === "lecturers" || c.key === "period" ? 30 : 18 }));
 
+            const mainTitle = customTitle || (document.getElementById("reportPreviewTitle")?.textContent || "تقرير برنامج بغداد");
+            let nextRow = appendStyledTableToSheet(ws, 0, mainTitle, headers, dataRows, totalRow);
+
+            // Per-lecturer session table inside the main sheet as well
+            const sessionEntries = getSessionEntriesFromRows(rows);
+            if (sessionEntries.length > 0) {
+                nextRow = appendStyledTableToSheet(
+                    ws,
+                    nextRow,
+                    "جدول المحاضرين وحضور كل جلسة",
+                    ["اسم المحاضر", "عدد الحضور", "الوفد / الفترة"],
+                    sessionEntries.map(s => [s.name, s.attendance, s.meta]),
+                    [
+                        "إحصائية نهائية",
+                        sessionEntries.reduce((s, r) => s + r.attendance, 0),
+                        `عدد الجلسات: ${sessionEntries.length} | عدد الحضور: ${sessionEntries.reduce((s, r) => s + r.attendance, 0)} | عدد الوفود: ${rows.length}`
+                    ]
+                );
+            }
+
+            // Summary by coordinator sheet
             const summaryMap = {};
             rows.forEach(d => {
                 const cname = getCoordinatorName(d.coordinatorId);
@@ -3166,26 +3433,34 @@
                 summaryMap[cname].amount += Number(d.amount || 0);
             });
 
-            const summaryAoa = [
-                ["المنسق", "عدد الوفود", "عدد المحاضرين", "إجمالي حضور الجلسات", "إجمالي الأفراد", "إجمالي الأيام", "إجمالي المبالغ (د.ع)"]
-            ];
-            Object.entries(summaryMap).forEach(([cname, st]) => {
-                summaryAoa.push([cname, st.delegations, st.lecturers, st.attendance, st.members, st.days, st.amount]);
-            });
-            summaryAoa.push(["المجموع العام", rows.length, sumLec, sumAtt, sumCnt, sumDays, sumAmt]);
+            const wsSummary = XLSX.utils.aoa_to_sheet([]);
+            wsSummary["!views"] = [{ RTL: true }];
+            wsSummary["!cols"] = [{ wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 22 }];
+            appendStyledTableToSheet(
+                wsSummary,
+                0,
+                "ملخص المنسقين — برنامج بغداد",
+                ["المنسق", "عدد الوفود", "عدد المحاضرين", "إجمالي حضور الجلسات", "إجمالي الأفراد", "إجمالي الأيام", "إجمالي المبالغ (د.ع)"],
+                Object.entries(summaryMap).map(([cname, st]) => [cname, st.delegations, st.lecturers, st.attendance, st.members, st.days, st.amount]),
+                ["المجموع العام", rows.length, sumLec, sumAtt, sumCnt, sumDays, sumAmt]
+            );
 
-            const wsSummary = XLSX.utils.aoa_to_sheet(summaryAoa);
-            wsSummary['!views'] = [{ RTL: true }];
-            wsSummary['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 20 }];
-
-            const lecStats = computePerLecturerStats(rows);
-            const lecAoa = [
-                ["اسم المحاضر", "عدد الجلسات", "إجمالي حضور المحاضر"],
-                ...lecStats.map(s => [s.name, s.sessions, s.attendance])
-            ];
-            const wsLec = XLSX.utils.aoa_to_sheet(lecAoa);
-            wsLec['!views'] = [{ RTL: true }];
-            wsLec['!cols'] = [{ wch: 28 }, { wch: 16 }, { wch: 20 }];
+            // Dedicated Lecturers sheet
+            const wsLec = XLSX.utils.aoa_to_sheet([]);
+            wsLec["!views"] = [{ RTL: true }];
+            wsLec["!cols"] = [{ wch: 28 }, { wch: 18 }, { wch: 34 }];
+            appendStyledTableToSheet(
+                wsLec,
+                0,
+                "إحصائية المحاضرين — برنامج بغداد",
+                ["اسم المحاضر", "عدد الحضور", "الوفد / الفترة"],
+                sessionEntries.map(s => [s.name, s.attendance, s.meta]),
+                [
+                    "إحصائية نهائية",
+                    sessionEntries.reduce((s, r) => s + r.attendance, 0),
+                    `عدد الجلسات: ${sessionEntries.length} | عدد الحضور: ${sessionEntries.reduce((s, r) => s + r.attendance, 0)} | عدد الوفود: ${rows.length}`
+                ]
+            );
 
             const wb = XLSX.utils.book_new();
             wb.Workbook = { Views: [{ RTL: true }] };
@@ -3200,7 +3475,7 @@
             const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
             if (!coord) return showToast("يرجى اختيار منسق أولاً", "warning");
             const rows = appState.delegations.filter(d => d.coordinatorId === coord.id);
-            exportSheetXLSX(rows, `سجل_المنسق_${coord.name.replace(/\s+/g, '_')}.xlsx`, "سجل المنسق");
+            exportSheetXLSX(rows, `سجل_المنسق_${coord.name.replace(/\s+/g, '_')}.xlsx`, "سجل المنسق", `سجل المنسق: ${coord.name}`);
         }
 
         function exportCustomReportExcel() {
@@ -3242,7 +3517,11 @@
         function confirmExcelImport() {
             let added = 0;
             pendingImportRows.forEach(r => {
-                const date = r["التاريخ"] || new Date().toISOString().split('T')[0];
+                const rawDate = String(r["التاريخ"] || r["الفترة (من - إلى)"] || new Date().toISOString().split('T')[0]);
+                const dateMatch = rawDate.match(/\d{4}-\d{2}-\d{2}/);
+                const date = dateMatch ? dateMatch[0] : new Date().toISOString().split('T')[0];
+                const days = Math.max(1, Number(r["عدد الأيام"] || r["الأيام"] || r["days"] || 1));
+                const endDate = calculateEndDate(date, days);
                 const leader = String(r["مسؤول الوفد"] || r["leader"] || "").trim();
                 if (!leader) return;
                 const rawLec = String(r["المحاضرون وحضور كل محاضر"] || r["المحاضرون"] || r["المحاضر"] || "");
@@ -3262,12 +3541,13 @@
                     id: "d" + Date.now() + Math.random().toString(36).slice(2, 6),
                     coordinatorId: activeCoordinatorId,
                     date,
+                    endDate,
                     day: getArabicDayName(date),
                     leader,
                     assistant: r["المساعد"] || r["مساعد مسؤول الوفد"] || "",
                     lecturers,
                     attendanceCount: sessAtt,
-                    days: Math.max(1, Number(r["عدد الأيام"] || r["الأيام"] || r["days"] || 1)),
+                    days,
                     province: r["المحافظة"] || "بغداد",
                     area: r["المنطقة"] || "",
                     count: Number(r["العدد"] || r["عدد الوفد"] || 1),
@@ -3303,7 +3583,7 @@
                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                     <td class="p-3 font-bold">${d.leader}</td>
                     <td class="p-3">${getCoordinatorName(d.coordinatorId)}</td>
-                    <td class="p-3">${d.date}</td>
+                    <td class="p-3">${formatPeriodRange(d.date, d.days)}</td>
                     <td class="p-3">${d.province}</td>
                     <td class="p-3">${d.program || "-"}</td>
                     <td class="p-3 font-bold text-emerald-600">${formatCurrency(d.amount)}</td>
@@ -3542,49 +3822,48 @@
         }
 
         function registerEmbeddedServiceWorker() {
-            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-            const modeBadge = document.getElementById("pwaModeBadge");
-            if (isStandalone && modeBadge) {
-                modeBadge.textContent = "يعمل كأيقونة تطبيق مستقلة (Standalone)";
-            }
-
-            if (!("serviceWorker" in navigator)) {
-                swRegistrationState = "التخزين المحلي مفعل (المتصفح لا يدعم Service Worker)";
-                updatePwaInstallUI();
-                return;
-            }
-
-            if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
-                swRegistrationState = "التخزين المحلي مفعل (يتطلب HTTPS لتفعيل Service Worker)";
-                updatePwaInstallUI();
+            const isSecureOrLocal = window.isSecureContext || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+            if (!("serviceWorker" in navigator) || !isSecureOrLocal) {
+                swRegistrationState = "التخزين المحلي مفعل (Service Worker يتطلب HTTPS أو localhost للتخزين الشبكي)";
+                updatePwaUiState();
                 return;
             }
 
             const swCode = `
-                const CACHE_NAME = 'baghdad-pwa-cache-v4';
-                self.addEventListener('install', (event) => {
-                    self.skipWaiting();
+                const CACHE_NAME = 'baghdad-program-pwa-v1';
+                const ASSETS = [
+                    './',
+                    'https://cdn.tailwindcss.com',
+                    'https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap',
+                    'https://unpkg.com/lucide@latest',
+                    'https://cdn.jsdelivr.net/npm/chart.js',
+                    'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'
+                ];
+
+                self.addEventListener('install', event => {
                     event.waitUntil(
-                        caches.open(CACHE_NAME).then((cache) => {
-                            return cache.addAll([self.registration.scope]).catch(() => {});
-                        })
+                        caches.open(CACHE_NAME).then(cache => {
+                            return Promise.allSettled(ASSETS.map(url => cache.add(url)));
+                        }).then(() => self.skipWaiting())
                     );
                 });
-                self.addEventListener('activate', (event) => {
+
+                self.addEventListener('activate', event => {
                     event.waitUntil(
-                        caches.keys().then((keys) => Promise.all(
-                            keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+                        caches.keys().then(keys => Promise.all(
+                            keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
                         )).then(() => self.clients.claim())
                     );
                 });
-                self.addEventListener('fetch', (event) => {
+
+                self.addEventListener('fetch', event => {
                     if (event.request.method !== 'GET') return;
                     event.respondWith(
-                        caches.match(event.request).then((cached) => {
-                            const networkFetch = fetch(event.request).then((response) => {
+                        caches.match(event.request).then(cached => {
+                            const networkFetch = fetch(event.request).then(response => {
                                 if (response && response.status === 200 && response.type !== 'opaque') {
                                     const copy = response.clone();
-                                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                                    caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
                                 }
                                 return response;
                             }).catch(() => cached);
@@ -3594,55 +3873,58 @@
                 });
             `;
 
-            try {
-                const swBlob = new Blob([swCode], { type: "application/javascript" });
-                const swUrl = URL.createObjectURL(swBlob);
-                navigator.serviceWorker.register(swUrl, { scope: "./" })
-                    .then(() => {
-                        swRegistrationState = "مفعّل وجاهز للعمل دون إنترنت (Offline Ready ✓)";
-                        updatePwaInstallUI();
-                    })
-                    .catch(() => {
-                        swRegistrationState = "التخزين المحلي مفعل (Offline First ✓)";
-                        updatePwaInstallUI();
-                    });
-            } catch (e) {
-                swRegistrationState = "التخزين المحلي مفعل (Offline First ✓)";
-                updatePwaInstallUI();
-            }
+            const swBlob = new Blob([swCode], { type: "application/javascript" });
+            const swUrl = URL.createObjectURL(swBlob);
+
+            navigator.serviceWorker.register(swUrl)
+                .then(() => {
+                    swRegistrationState = "مفعّل ويعمل دون إنترنت (Cache + LocalStorage جاهز)";
+                    updatePwaUiState();
+                })
+                .catch(() => {
+                    swRegistrationState = "التخزين المحلي مفعل (وضع أوفلاين عبر LocalStorage)";
+                    updatePwaUiState();
+                });
         }
 
-        function updatePwaInstallUI() {
-            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-            const headerBtn = document.getElementById("pwaInstallHeaderBtn");
-            const bannerBtn = document.getElementById("pwaBannerInstallBtn");
-            const modalBtn = document.getElementById("pwaModalInstallBtn");
-            const swText = document.getElementById("pwaSwStatusText");
-            const descEl = document.getElementById("pwaBannerDesc");
+        function isStandaloneMode() {
+            return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        }
 
-            if (swText) swText.textContent = swRegistrationState;
+        function updatePwaUiState() {
+            const installBtns = [
+                document.getElementById("pwaInstallHeaderBtn"),
+                document.getElementById("pwaBannerInstallBtn"),
+                document.getElementById("pwaModalInstallBtn")
+            ];
+            const modeBadge = document.getElementById("pwaModeBadge");
+            const swStatus = document.getElementById("pwaSwStatusText");
+            const banner = document.getElementById("pwaInstallBanner");
 
-            const showInstallAction = Boolean(deferredPwaPrompt) && !isStandalone;
-            [headerBtn, bannerBtn, modalBtn].forEach(btn => {
-                if (!btn) return;
-                if (showInstallAction) {
-                    btn.classList.remove("hidden");
-                    btn.classList.add("inline-flex");
+            if (swStatus) swStatus.textContent = swRegistrationState;
+
+            if (isStandaloneMode()) {
+                installBtns.forEach(b => { if (b) { b.classList.add("hidden"); b.classList.remove("flex"); } });
+                if (modeBadge) modeBadge.textContent = "مثبّت كتطبيق مستقل ✓";
+                if (banner) banner.classList.add("hidden");
+                return;
+            }
+
+            if (modeBadge) {
+                modeBadge.textContent = navigator.onLine ? "متصل • جاهز للعمل دون إنترنت" : "وضع عدم الاتصال (Offline)";
+            }
+
+            const hasPrompt = Boolean(deferredPwaPrompt);
+            installBtns.forEach(b => {
+                if (!b) return;
+                if (hasPrompt) {
+                    b.classList.remove("hidden");
+                    b.classList.add("flex");
                 } else {
-                    btn.classList.add("hidden");
-                    btn.classList.remove("inline-flex");
+                    b.classList.add("hidden");
+                    b.classList.remove("flex");
                 }
             });
-
-            if (descEl) {
-                if (isStandalone) {
-                    descEl.textContent = "أنت تستخدم «برنامج بغداد» الآن كتطبيق مثبت على جهازك مع حفظ محلي كامل للبيانات دون إنترنت.";
-                } else if (deferredPwaPrompt) {
-                    descEl.textContent = "التثبيت المباشر متاح الآن! اضغط «تثبيت التطبيق على الموبايل» لإضافة «برنامج بغداد» إلى شاشتك الرئيسية.";
-                } else {
-                    descEl.textContent = "احفظ التطبيق على شاشة أندرويد أو آيفون لتشغيله سريعاً بملء الشاشة، مع حفظ محلي فوري وتخزين تلقائي للملفات والمكتبات.";
-                }
-            }
         }
 
         async function triggerPwaInstall() {
@@ -3653,16 +3935,14 @@
             deferredPwaPrompt.prompt();
             const choiceResult = await deferredPwaPrompt.userChoice;
             if (choiceResult && choiceResult.outcome === "accepted") {
-                showToast("تم بدء تثبيت «برنامج بغداد» على جهازك ✓", "success");
-            } else {
-                showToast("يمكنك تثبيت التطبيق في أي وقت من قائمة المتصفح أو دليل التثبيت", "info");
+                showToast("تم تثبيت «برنامج بغداد» على هاتفك بنجاح ✓");
             }
             deferredPwaPrompt = null;
-            updatePwaInstallUI();
+            updatePwaUiState();
         }
 
         function openPwaGuideModal() {
-            updatePwaInstallUI();
+            updatePwaUiState();
             document.getElementById("pwaGuideModal").classList.remove("hidden");
             lucide.createIcons();
         }
@@ -3674,40 +3954,36 @@
         window.addEventListener("beforeinstallprompt", (e) => {
             e.preventDefault();
             deferredPwaPrompt = e;
-            updatePwaInstallUI();
-            showToast("يتوفر تثبيت «برنامج بغداد» على الموبايل الآن! اضغط زر التثبيت", "info");
+            updatePwaUiState();
         });
 
         window.addEventListener("appinstalled", () => {
             deferredPwaPrompt = null;
-            updatePwaInstallUI();
-            showToast("تم تثبيت «برنامج بغداد» بنجاح على الشاشة الرئيسية ✓", "success");
+            updatePwaUiState();
+            showToast("تم إضافة «برنامج بغداد» إلى الشاشة الرئيسية ✓");
         });
 
-        window.addEventListener("online", () => {
-            const st = document.getElementById("syncStatusText");
-            if (st) st.textContent = "متصل • محفوظ محلياً ومتزامن";
-            showToast("عاد الاتصال بالإنترنت، والبيانات محفوظة محلياً بالكامل", "info");
-        });
-
+        window.addEventListener("online", updatePwaUiState);
         window.addEventListener("offline", () => {
-            const st = document.getElementById("syncStatusText");
-            if (st) st.textContent = "وضع دون إنترنت (Offline) • محفوظ محلياً";
-            showToast("أنت تعمل الآن دون إنترنت — جميع العمليات تُحفظ محلياً", "warning");
+            updatePwaUiState();
+            showToast("أنت الآن في وضع عدم الاتصال؛ جميع بياناتك محفوظة وتعمل محلياً", "info");
         });
 
         /* ==========================================================================
-           12. INITIALIZE APPLICATION ON LOAD
+           12. APP BOOTSTRAP
            ========================================================================== */
-        window.onload = function () {
+        document.addEventListener("DOMContentLoaded", () => {
             setupDynamicPwaManifest();
             registerEmbeddedServiceWorker();
             loadState();
             applyTheme();
-            renderDashboard();
-            updatePwaInstallUI();
+            populateFilterDropdowns();
+            populateMonthAndYearSelectors();
+            activeCoordinatorId = appState.coordinators[0]?.id || null;
+            updatePwaUiState();
+            navigateTo("dashboard");
             lucide.createIcons();
-        };
+        });
     </script>
 </body>
 </html>
