@@ -473,7 +473,7 @@
                         </div>
                     </div>
 
-                    <!-- 16-Column Coordinator Data Table -->
+                    <!-- Coordinator Data Table -->
                     <div class="print-area bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-right border-collapse whitespace-nowrap text-xs">
@@ -488,6 +488,7 @@
                                         <th class="p-3">المحافظة</th>
                                         <th class="p-3">المنطقة</th>
                                         <th class="p-3">عدد الوفد</th>
+                                        <th class="p-3">عدد الأيام</th>
                                         <th class="p-3">تقييم الوفد</th>
                                         <th class="p-3">نوع الوفد</th>
                                         <th class="p-3">نوع البرنامج</th>
@@ -504,7 +505,7 @@
                         </div>
 
                         <!-- Coordinator Bottom Live Totals Footer -->
-                        <div id="coordinatorTotalsFooter" class="bg-baghdad-50 dark:bg-baghdad-950/40 border-t-2 border-baghdad-600 p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-extrabold"></div>
+                        <div id="coordinatorTotalsFooter" class="bg-baghdad-50 dark:bg-baghdad-950/40 border-t-2 border-baghdad-600 p-4 grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs font-extrabold"></div>
                     </div>
                 </section>
 
@@ -577,6 +578,7 @@
                                     <th class="p-3">نوع الوفد</th>
                                     <th class="p-3">نوع البرنامج</th>
                                     <th class="p-3">عدد الأفراد</th>
+                                    <th class="p-3">عدد الأيام</th>
                                     <th class="p-3">المبلغ</th>
                                     <th class="p-3">رقم الوصل</th>
                                     <th class="p-3">حالة السجل</th>
@@ -855,6 +857,10 @@
                             <label class="block text-xs font-bold mb-1">مساعد مسؤول الوفد</label>
                             <input type="text" id="delAssistant" placeholder="اختياري" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none">
                         </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold mb-1">عدد أيام الوفد (يدوي) *</label>
+                            <input type="number" id="delDays" min="1" step="1" value="1" required placeholder="أدخل عدد الأيام يدوياً" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-slate-800 outline-none">
+                        </div>
                     </div>
                 </div>
 
@@ -995,7 +1001,7 @@
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <p class="text-xs text-slate-500">اختر ملف (.xlsx أو .csv) يحتوي على أعمدة: التاريخ، مسؤول الوفد، المحافظة، المنطقة، عدد الوفد، تقييم الوفد، نوع الوفد، نوع البرنامج، المبلغ، رقم الوصل.</p>
+            <p class="text-xs text-slate-500">اختر ملف (.xlsx أو .csv) يحتوي على أعمدة: التاريخ، مسؤول الوفد، المحافظة، المنطقة، عدد الوفد، عدد الأيام، تقييم الوفد، نوع الوفد، نوع البرنامج، المبلغ، رقم الوصل.</p>
             <input type="file" id="excelImportFile" accept=".xlsx,.xls,.csv" onchange="previewExcelImport(event)" class="w-full text-xs p-3 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl">
             <div id="importPreviewBox" class="text-xs space-y-2"></div>
             <div class="flex justify-end gap-2 pt-2">
@@ -1155,7 +1161,7 @@
         }
 
         /* ==========================================================================
-           2. APPLICATION STATE & CLEAN INITIALIZATION (NO DEFAULT COORDINATORS)
+           2. APPLICATION STATE & CLEAN INITIALIZATION
            ========================================================================== */
         const STORAGE_KEY = "baghdad_delegations_clean_db_v2";
 
@@ -1311,7 +1317,7 @@
             const titles = {
                 "dashboard": ["الواجهة الرئيسية والإحصائيات", "نظرة شاملة على حركة الوفود والبيانات المالية لجميع المنسقين"],
                 "coordinators": ["إدارة المنسقين", "إضافة وتعديل المنسقين والوصول إلى سجلاتهم"],
-                "coordinator-detail": ["صفحة المنسق التفصيلية", "جدول الوفود الكامل مع التفقيط والتدقيق"],
+                "coordinator-detail": ["صفحة المنسق التفصيلية", "جدول الوفود الكامل مع عدد الأيام والتفقيط والتدقيق"],
                 "master-log": ["سجل المتابعة العام", "جدول موحد لجميع سجلات المنسقين مع فلاتر البحث المتقدمة"],
                 "reports": ["التقارير والتصدير", "استخراج التقارير الدورية والمخصصة بصيغ Excel و PDF"],
                 "trash": ["سلة المحذوفات", "استرجاع السجلات المحذوفة"],
@@ -1474,13 +1480,14 @@
                     const cDels = dels.filter(d => d.coordinatorId === c.id);
                     const sum = cDels.reduce((s, d) => s + Number(d.amount || 0), 0);
                     const mems = cDels.reduce((s, d) => s + Number(d.count || 0), 0);
+                    const daysSum = cDels.reduce((s, d) => s + Number(d.days || 1), 0);
                     return `
                         <div onclick="navigateTo('coordinator-detail', '${c.id}')" class="cursor-pointer p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-baghdad-500 bg-slate-50/60 dark:bg-slate-800/40 transition">
                             <div class="flex items-center justify-between mb-2">
                                 <span class="font-extrabold text-sm text-baghdad-800 dark:text-baghdad-400">${c.name}</span>
                                 <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-baghdad-100 dark:bg-baghdad-900/60 text-baghdad-800 dark:text-baghdad-300">${cDels.length} وفود</span>
                             </div>
-                            <div class="text-xs text-slate-500 mb-3 truncate">${c.phone || 'منسق معتمد'}</div>
+                            <div class="text-xs text-slate-500 mb-3 truncate">${c.phone || 'منسق معتمد'} • ${daysSum} يوم</div>
                             <div class="flex items-center justify-between text-xs font-bold pt-2 border-t border-slate-200 dark:border-slate-700">
                                 <span>الأفراد: ${mems}</span>
                                 <span class="text-emerald-600 dark:text-emerald-400">${formatCurrency(sum)}</span>
@@ -1703,13 +1710,14 @@
                 const cDels = appState.delegations.filter(d => d.coordinatorId === c.id);
                 const totalSum = cDels.reduce((s, d) => s + Number(d.amount || 0), 0);
                 const totalMems = cDels.reduce((s, d) => s + Number(d.count || 0), 0);
+                const totalDays = cDels.reduce((s, d) => s + Number(d.days || 1), 0);
                 return `
                     <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4">
                         <div>
                             <div class="flex items-start justify-between gap-2">
                                 <div>
                                     <h4 class="font-display font-extrabold text-base text-baghdad-800 dark:text-baghdad-400">${c.name}</h4>
-                                    <p class="text-xs text-slate-500 mt-0.5">${c.phone || "بدون رقم هاتف"}</p>
+                                    <p class="text-xs text-slate-500 mt-0.5">${c.phone || "بدون رقم هاتف"} • ${totalDays} يوم</p>
                                 </div>
                                 <div class="flex items-center gap-1">
                                     <button onclick="openCoordinatorModal('${c.id}')" title="تعديل" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
@@ -1817,13 +1825,13 @@
             if (!coord) {
                 document.getElementById("detailCoordName").textContent = "لا يوجد منسق محدد";
                 document.getElementById("detailCoordMeta").textContent = "يرجى إضافة منسق أولاً";
-                document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="18" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
+                document.getElementById("coordinatorTableBody").innerHTML = `<tr><td colspan="19" class="p-8 text-center text-slate-400 font-bold">أضف منسقاً جديداً لعرض جدوله هنا</td></tr>`;
                 document.getElementById("coordinatorTotalsFooter").innerHTML = "";
                 return;
             }
 
             document.getElementById("detailCoordName").textContent = `سجل المنسق: ${coord.name}`;
-            document.getElementById("detailCoordMeta").textContent = `${coord.phone ? 'هاتف: ' + coord.phone + ' • ' : ''}إدارة كاملة للوفود والمبالغ والتفقيط`;
+            document.getElementById("detailCoordMeta").textContent = `${coord.phone ? 'هاتف: ' + coord.phone + ' • ' : ''}إدارة كاملة للوفود والأيام والمبالغ والتفقيط`;
 
             const provSel = document.getElementById("coordProvinceFilter");
             const curProv = provSel.value;
@@ -1838,12 +1846,14 @@
 
             const totalAmount = coordDels.reduce((s, d) => s + Number(d.amount || 0), 0);
             const totalMembers = coordDels.reduce((s, d) => s + Number(d.count || 0), 0);
+            const totalDays = coordDels.reduce((s, d) => s + Number(d.days || 1), 0);
             const incompleteCount = coordDels.filter(d => getRecordStatus(d).key === "incomplete").length;
 
             document.getElementById("coordinatorTotalsFooter").innerHTML = `
                 <div>إجمالي المبالغ: <span class="text-emerald-700 dark:text-emerald-400">${formatCurrency(totalAmount)}</span></div>
                 <div>إجمالي الوفود: <span>${coordDels.length}</span></div>
                 <div>إجمالي الأفراد: <span>${totalMembers}</span></div>
+                <div>إجمالي الأيام: <span class="text-amber-700 dark:text-amber-400">${totalDays} يوم</span></div>
                 <div>عدد السجلات: <span>${coordDels.length}</span></div>
                 <div>غير المكتملة: <span class="text-rose-600 dark:text-rose-400">${incompleteCount}</span></div>
             `;
@@ -1859,7 +1869,7 @@
                 if (statusFilter === "incomplete" && st !== "incomplete") return false;
                 if (provFilter !== "all" && d.province !== provFilter) return false;
                 if (search) {
-                    const hay = `${d.leader} ${d.assistant} ${d.area} ${d.type} ${d.program} ${d.receiptNo} ${d.notes}`.toLowerCase();
+                    const hay = `${d.leader} ${d.assistant} ${d.area} ${d.type} ${d.program} ${d.receiptNo} ${d.notes} ${d.days || ''}`.toLowerCase();
                     if (!hay.includes(search)) return false;
                 }
                 return true;
@@ -1867,12 +1877,13 @@
 
             const tbody = document.getElementById("coordinatorTableBody");
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="18" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات وفود مطابقة للبحث حالياً</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="19" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات وفود مطابقة للبحث حالياً</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = rows.map((d, idx) => {
                 const st = getRecordStatus(d);
+                const daysVal = Number(d.days || 1);
                 return `
                     <tr class="${st.rowClass} hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
                         <td class="p-3 font-bold text-slate-500">${idx + 1}</td>
@@ -1884,6 +1895,7 @@
                         <td class="p-3 font-bold">${d.province}</td>
                         <td class="p-3">${d.area || "-"}</td>
                         <td class="p-3 font-bold text-center">${d.count}</td>
+                        <td class="p-3 font-extrabold text-center text-amber-700 dark:text-amber-400">${daysVal}</td>
                         <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-bold">${d.rating || "-"}</span></td>
                         <td class="p-3 font-semibold">${d.type || "-"}</td>
                         <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || "-"}</span></td>
@@ -1994,6 +2006,7 @@
                 document.getElementById("delDay").value = d.day || getArabicDayName(d.date);
                 document.getElementById("delLeader").value = d.leader;
                 document.getElementById("delAssistant").value = d.assistant || "";
+                document.getElementById("delDays").value = Number(d.days || 1);
                 document.getElementById("delProvince").value = d.province;
                 document.getElementById("delArea").value = d.area || "";
                 document.getElementById("delCount").value = d.count;
@@ -2019,6 +2032,7 @@
                 document.getElementById("delDay").value = getArabicDayName(todayStr);
                 document.getElementById("delLeader").value = "";
                 document.getElementById("delAssistant").value = "";
+                document.getElementById("delDays").value = 1;
                 document.getElementById("delArea").value = "";
                 document.getElementById("delCount").value = 1;
                 document.getElementById("delRating").value = "جيد";
@@ -2043,6 +2057,7 @@
             const coordId = document.getElementById("delCoordinatorId").value;
             const date = document.getElementById("delDate").value;
             const leader = document.getElementById("delLeader").value.trim();
+            const days = Math.max(1, Number(document.getElementById("delDays").value || 1));
             const amount = Number(document.getElementById("delAmount").value || 0);
 
             if (!id) {
@@ -2063,6 +2078,7 @@
                 day: getArabicDayName(date),
                 leader,
                 assistant: document.getElementById("delAssistant").value.trim(),
+                days,
                 province: document.getElementById("delProvince").value,
                 area: document.getElementById("delArea").value.trim(),
                 count: Number(document.getElementById("delCount").value || 1),
@@ -2084,7 +2100,7 @@
                 appState.delegations[idx] = { ...appState.delegations[idx], ...payload };
                 addAuditLog(
                     "تعديل سجل وفد",
-                    `تعديل وفد "${leader}" (${getCoordinatorName(coordId)}) | المبلغ السابق: ${formatCurrency(oldAmt)} ← الجديد: ${formatCurrency(amount)}`
+                    `تعديل وفد "${leader}" (${days} يوم) (${getCoordinatorName(coordId)}) | المبلغ السابق: ${formatCurrency(oldAmt)} ← الجديد: ${formatCurrency(amount)}`
                 );
                 showToast("تم تحديث بيانات الوفد وحفظها");
             } else {
@@ -2095,7 +2111,7 @@
                 });
                 addAuditLog(
                     "إضافة سجل وفد",
-                    `إضافة وفد "${leader}" للمنسق ${getCoordinatorName(coordId)} بمبلغ ${formatCurrency(amount)}`
+                    `إضافة وفد "${leader}" (${days} يوم) للمنسق ${getCoordinatorName(coordId)} بمبلغ ${formatCurrency(amount)}`
                 );
                 showToast("تم حفظ الوفد وتحديث الإحصائيات تلقائياً");
             }
@@ -2166,6 +2182,7 @@
             const list = appState.delegations.filter(d => d.coordinatorId === coord.id);
             const sum = list.reduce((s, d) => s + Number(d.amount || 0), 0);
             const mems = list.reduce((s, d) => s + Number(d.count || 0), 0);
+            const daysSum = list.reduce((s, d) => s + Number(d.days || 1), 0);
             const dates = list.map(d => d.date).filter(Boolean).sort();
             const period = dates.length > 0 ? `${dates[0]} إلى ${dates[dates.length - 1]}` : "لا توجد تواريخ";
 
@@ -2175,6 +2192,7 @@
 👤 المنسق: ${coord.name}
 🗓️ الفترة الزمنية: ${period}
 🚌 عدد الوفود: ${list.length}
+⏳ مجموع الأيام: ${daysSum} يوم
 👥 عدد الأفراد: ${mems}
 💰 مجموع المبالغ: ${formatCurrency(sum)}
 📝 المبلغ كتابةً: ${tafqeetIQD(sum)}`;
@@ -2267,7 +2285,7 @@
 
             const tbody = document.getElementById("masterTableBody");
             if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="12" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="13" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث</td></tr>`;
                 return;
             }
 
@@ -2283,6 +2301,7 @@
                         <td class="p-3">${d.type || '-'}</td>
                         <td class="p-3"><span class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold">${d.program || '-'}</span></td>
                         <td class="p-3 font-bold text-center">${d.count}</td>
+                        <td class="p-3 font-extrabold text-center text-amber-700 dark:text-amber-400">${Number(d.days || 1)}</td>
                         <td class="p-3 font-black text-emerald-600">${formatCurrency(d.amount)}</td>
                         <td class="p-3 font-mono">${d.receiptNo || '-'}</td>
                         <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st.badge}">${st.label}</span></td>
@@ -2307,6 +2326,7 @@
             { key: "province", label: "المحافظة", default: true },
             { key: "area", label: "المنطقة", default: false },
             { key: "count", label: "العدد", default: true },
+            { key: "days", label: "عدد الأيام", default: true },
             { key: "rating", label: "التقييم", default: true },
             { key: "type", label: "نوع الوفد", default: true },
             { key: "program", label: "نوع البرنامج", default: true },
@@ -2387,6 +2407,7 @@
                 case "province": return d.province;
                 case "area": return d.area || "-";
                 case "count": return Number(d.count || 0);
+                case "days": return Number(d.days || 1);
                 case "rating": return d.rating || "-";
                 case "type": return d.type || "-";
                 case "program": return d.program || "-";
@@ -2404,9 +2425,10 @@
             const rows = getReportFilteredData();
             const totalAmt = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
             const totalCnt = rows.reduce((s, d) => s + Number(d.count || 0), 0);
+            const totalDays = rows.reduce((s, d) => s + Number(d.days || 1), 0);
 
             document.getElementById("reportPreviewSummary").textContent =
-                `عدد السجلات: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي المبالغ: ${formatCurrency(totalAmt)} (${tafqeetIQD(totalAmt)})`;
+                `عدد السجلات: ${rows.length} • إجمالي الأفراد: ${totalCnt} • إجمالي الأيام: ${totalDays} • إجمالي المبالغ: ${formatCurrency(totalAmt)} (${tafqeetIQD(totalAmt)})`;
 
             document.getElementById("reportTableHead").innerHTML =
                 `<tr>${cols.map(c => `<th class="p-2.5 border border-slate-200 dark:border-slate-700">${c.label}</th>`).join("")}</tr>`;
@@ -2425,6 +2447,7 @@
                 <tr>${cols.map(c => {
                     if (c.key === "seq") return `<td class="p-2.5">الإجمالي</td>`;
                     if (c.key === "count") return `<td class="p-2.5">${totalCnt}</td>`;
+                    if (c.key === "days") return `<td class="p-2.5 text-amber-700 dark:text-amber-400">${totalDays}</td>`;
                     if (c.key === "amount") return `<td class="p-2.5 text-emerald-700 dark:text-emerald-400">${formatCurrency(totalAmt)}</td>`;
                     if (c.key === "amountWords") return `<td class="p-2.5 text-[11px]">${tafqeetIQD(totalAmt)}</td>`;
                     return `<td class="p-2.5"></td>`;
@@ -2433,20 +2456,36 @@
         }
 
         function exportSheetXLSX(rows, fileName, sheetName) {
-            const cols = getSelectedReportColumns();
+            if (typeof XLSX === "undefined") {
+                showToast("مكتبة الإكسل غير محمّلة بعد؛ تأكد من اتصال الإنترنت وحدّث الصفحة", "error");
+                return;
+            }
+            if (!rows || rows.length === 0) {
+                showToast("لا توجد سجلات وفود لتصديرها في ملف الإكسل! أضف وفداً أولاً", "warning");
+                return;
+            }
+
+            let cols = getSelectedReportColumns();
+            if (!cols || cols.length === 0) {
+                cols = REPORT_COLUMNS.filter(c => c.default);
+            }
+
             const aoa = [cols.map(c => c.label)];
             let sumAmt = 0;
             let sumCnt = 0;
+            let sumDays = 0;
 
             rows.forEach((d, idx) => {
                 sumAmt += Number(d.amount || 0);
                 sumCnt += Number(d.count || 0);
+                sumDays += Number(d.days || 1);
                 aoa.push(cols.map(c => mapRowValue(d, c.key, idx)));
             });
 
             aoa.push(cols.map(c => {
                 if (c.key === "seq") return "الإجمالي الكلي";
                 if (c.key === "count") return sumCnt;
+                if (c.key === "days") return sumDays;
                 if (c.key === "amount") return sumAmt;
                 if (c.key === "amountWords") return tafqeetIQD(sumAmt);
                 return "";
@@ -2454,25 +2493,51 @@
 
             const ws = XLSX.utils.aoa_to_sheet(aoa);
             ws['!views'] = [{ RTL: true }];
-            ws['!cols'] = cols.map(c => ({ wch: c.key === "amountWords" ? 36 : 18 }));
+            ws['!cols'] = cols.map(c => ({ wch: c.key === "amountWords" ? 38 : 18 }));
+
+            // Sheet 2: Coordinators & Programs Summary inside the same Excel file
+            const summaryMap = {};
+            rows.forEach(d => {
+                const cname = getCoordinatorName(d.coordinatorId);
+                if (!summaryMap[cname]) {
+                    summaryMap[cname] = { delegations: 0, members: 0, days: 0, amount: 0 };
+                }
+                summaryMap[cname].delegations += 1;
+                summaryMap[cname].members += Number(d.count || 0);
+                summaryMap[cname].days += Number(d.days || 1);
+                summaryMap[cname].amount += Number(d.amount || 0);
+            });
+
+            const summaryAoa = [
+                ["المنسق", "عدد الوفود", "إجمالي الأفراد", "إجمالي الأيام", "إجمالي المبالغ (د.ع)", "المبلغ كتابةً"]
+            ];
+            Object.entries(summaryMap).forEach(([cname, st]) => {
+                summaryAoa.push([cname, st.delegations, st.members, st.days, st.amount, tafqeetIQD(st.amount)]);
+            });
+            summaryAoa.push(["المجموع العام", rows.length, sumCnt, sumDays, sumAmt, tafqeetIQD(sumAmt)]);
+
+            const wsSummary = XLSX.utils.aoa_to_sheet(summaryAoa);
+            wsSummary['!views'] = [{ RTL: true }];
+            wsSummary['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 38 }];
 
             const wb = XLSX.utils.book_new();
             wb.Workbook = { Views: [{ RTL: true }] };
-            XLSX.utils.book_append_sheet(wb, ws, sheetName || "التقرير");
+            XLSX.utils.book_append_sheet(wb, ws, sheetName || "البيانات التفصيلية");
+            XLSX.utils.book_append_sheet(wb, wsSummary, "ملخص المنسقين");
             XLSX.writeFile(wb, fileName);
-            showToast(`تم تصدير ملف ${fileName} بنجاح (RTL) ✓`);
+            showToast(`تم تصدير ملف ${fileName} بنجاح (يحتوي على ورقتين: التفاصيل والملخص) ✓`);
         }
 
         function exportCoordinatorExcel() {
             const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
-            if (!coord) return;
+            if (!coord) return showToast("يرجى اختيار منسق أولاً", "warning");
             const rows = appState.delegations.filter(d => d.coordinatorId === coord.id);
             exportSheetXLSX(rows, `سجل_المنسق_${coord.name.replace(/\s+/g, '_')}.xlsx`, "سجل المنسق");
         }
 
         function exportCustomReportExcel() {
             const rows = getReportFilteredData();
-            const title = document.getElementById("reportPreviewTitle").textContent.replace(/\s+/g, '_');
+            const title = (document.getElementById("reportPreviewTitle")?.textContent || "تقرير_بغداد").replace(/\s+/g, '_');
             exportSheetXLSX(rows, `${title}_برنامج_بغداد.xlsx`, "تقرير بغداد");
         }
 
@@ -2519,6 +2584,7 @@
                     day: getArabicDayName(date),
                     leader,
                     assistant: r["المساعد"] || r["مساعد مسؤول الوفد"] || "",
+                    days: Math.max(1, Number(r["عدد الأيام"] || r["الأيام"] || r["days"] || 1)),
                     province: r["المحافظة"] || "بغداد",
                     area: r["المنطقة"] || "",
                     count: Number(r["العدد"] || r["عدد الوفد"] || 1),
