@@ -261,7 +261,7 @@
             </div>
 
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
-                <span>المشروع: <strong class="text-baghdad-700 dark:text-baghdad-400">baghdad-program</strong></span>
+                <span>المشروع: <strong class="text-baghdad-700 dark:text-baghdad-400">baghdad-program-6c012</strong></span>
                 <button type="button" onclick="continueOfflineLocalMode()" class="font-bold text-amber-700 dark:text-amber-400 hover:underline">
                     دخول محلي بدون إنترنت
                 </button>
@@ -3636,76 +3636,77 @@
             `;
         }
 
+        function getCellValueForColumn(col, d, idx) {
+            const normLec = normalizeLecturers(d.lecturers);
+            if (col.isDynamicLecturerName) {
+                return normLec[col.idx]?.name || "-";
+            }
+            if (col.isDynamicLecturerAtt) {
+                return normLec[col.idx] ? Number(normLec[col.idx].attendance || 0) : "-";
+            }
+            switch (col.key) {
+                case "seq": return idx + 1;
+                case "coordinator": return getCoordinatorName(d.coordinatorId);
+                case "period": return formatPeriodRange(d.date, d.days);
+                case "day": return d.day || getArabicDayName(d.date);
+                case "leader": return d.leader;
+                case "assistant": return d.assistant || "-";
+                case "lecturers": return formatLecturersDisplay(d.lecturers);
+                case "lecturersCount": return extractLecturerNames(d.lecturers).length;
+                case "attendanceCount": return getSessionAttendanceValue(d);
+                case "province": return d.province;
+                case "area": return d.area || "-";
+                case "count": return Number(d.count || 0);
+                case "days": return Number(d.days || 1);
+                case "rating": return d.rating || "-";
+                case "type": return d.type || "-";
+                case "program": return d.program || "-";
+                case "amount": return Number(d.amount || 0);
+                case "amountDate": return d.amountDate || d.date || "-";
+                case "notes": return d.notes || "-";
+                default: return "-";
+            }
+        }
+
         function generateCustomReport() {
+            applyOfficialHeaderToPrintAreas();
             const rows = getReportFilteredData();
             const baseCols = getSelectedReportColumns();
             const cols = expandReportColumnsWithLecturers(baseCols, rows);
 
-            const totalAmount = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
-            const totalMembers = rows.reduce((s, d) => s + Number(d.count || 0), 0);
-            const totalAttendance = rows.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
-            const totalDays = rows.reduce((s, d) => s + Number(d.days || 1), 0);
+            const sumAmount = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const sumMembers = rows.reduce((s, d) => s + Number(d.count || 0), 0);
+            const sumAttendance = rows.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
+            const sumDays = rows.reduce((s, d) => s + Number(d.days || 1), 0);
+            const sumLecturers = rows.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
 
             document.getElementById("reportPreviewSummary").textContent =
-                `عدد الوفود: ${rows.length} | إجمالي الأفراد: ${totalMembers} | عدد حضور الجلسات: ${totalAttendance} | إجمالي الأيام: ${totalDays} يوم | إجمالي المبالغ: ${formatCurrency(totalAmount)}`;
+                `عدد الوفود: ${rows.length} • إجمالي الأفراد: ${sumMembers} • عدد حضور الجلسات: ${sumAttendance} • إجمالي الأيام: ${sumDays} يوم • إجمالي المحاضرين: ${sumLecturers} • إجمالي المبالغ: ${formatCurrency(sumAmount)}`;
 
-            document.getElementById("reportTableHead").innerHTML = `<tr>${cols.map(c => `<th class="p-2.5 border border-slate-200 dark:border-slate-700 nowrap-cell">${escapeHtml(c.label)}</th>`).join("")}</tr>`;
+            document.getElementById("reportTableHead").innerHTML =
+                `<tr>${cols.map(c => `<th class="p-2.5 border border-slate-200 dark:border-slate-700 nowrap-cell">${escapeHtml(c.label)}</th>`).join("")}</tr>`;
 
-            if (rows.length === 0) {
-                document.getElementById("reportTableBody").innerHTML = `<tr><td colspan="${cols.length || 1}" class="p-8 text-center text-slate-400 font-bold">لا توجد بيانات ضمن الفلاتر المحددة</td></tr>`;
-                document.getElementById("reportTableFoot").innerHTML = "";
-                renderLecturersDualBlock("reportLecturersTablesContainer", rows);
-                return;
-            }
-
-            const getCellVal = (d, col, idx) => {
-                if (col.isDynamicLecturerName) {
-                    const lec = normalizeLecturers(d.lecturers)[col.idx];
-                    return lec ? lec.name : "-";
-                }
-                if (col.isDynamicLecturerAtt) {
-                    const lec = normalizeLecturers(d.lecturers)[col.idx];
-                    return lec ? Number(lec.attendance || 0) : "-";
-                }
-                switch (col.key) {
-                    case "seq": return idx + 1;
-                    case "coordinator": return getCoordinatorName(d.coordinatorId);
-                    case "period": return formatPeriodRange(d.date, d.days);
-                    case "day": return d.day || getArabicDayName(d.date);
-                    case "leader": return d.leader;
-                    case "assistant": return d.assistant || "-";
-                    case "lecturers": return formatLecturersDisplay(d.lecturers);
-                    case "lecturersCount": return extractLecturerNames(d.lecturers).length;
-                    case "attendanceCount": return getSessionAttendanceValue(d);
-                    case "province": return d.province;
-                    case "area": return d.area || "-";
-                    case "count": return Number(d.count || 0);
-                    case "days": return Number(d.days || 1);
-                    case "rating": return d.rating || "-";
-                    case "type": return d.type || "-";
-                    case "program": return d.program || "-";
-                    case "amount": return formatCurrency(d.amount);
-                    case "amountDate": return d.amountDate || d.date || "-";
-                    case "notes": return d.notes || "-";
-                    default: return "";
-                }
-            };
-
-            document.getElementById("reportTableBody").innerHTML = rows.map((d, idx) => `
-                <tr class="${Number(d.amount) === 0 ? 'row-zero-amount' : ''}">
-                    ${cols.map(c => `<td class="p-2.5 border border-slate-200 dark:border-slate-800">${escapeHtml(getCellVal(d, c, idx))}</td>`).join("")}
-                </tr>
-            `).join("");
+            document.getElementById("reportTableBody").innerHTML = rows.length === 0
+                ? `<tr><td colspan="${cols.length}" class="p-8 text-center text-slate-400 font-bold">لا توجد بيانات ضمن هذا النطاق</td></tr>`
+                : rows.map((d, i) => `
+                    <tr class="${Number(d.amount) === 0 ? 'row-zero-amount' : ''}">
+                        ${cols.map(c => {
+                            const val = getCellValueForColumn(c, d, i);
+                            const disp = c.key === "amount" ? formatCurrency(val) : val;
+                            return `<td class="p-2 border border-slate-100 dark:border-slate-800 ${c.key === 'amount' ? 'font-black text-emerald-700 dark:text-emerald-400 nowrap-cell' : 'nowrap-cell'}">${escapeHtml(disp)}</td>`;
+                        }).join("")}
+                    </tr>
+                `).join("");
 
             document.getElementById("reportTableFoot").innerHTML = `
                 <tr>
                     ${cols.map(c => {
-                        if (c.key === "seq") return `<td class="p-2.5">المجموع</td>`;
-                        if (c.key === "leader") return `<td class="p-2.5">${rows.length} وفد</td>`;
-                        if (c.key === "attendanceCount") return `<td class="p-2.5 text-indigo-700">${totalAttendance}</td>`;
-                        if (c.key === "count") return `<td class="p-2.5">${totalMembers}</td>`;
-                        if (c.key === "days") return `<td class="p-2.5 text-amber-700">${totalDays} يوم</td>`;
-                        if (c.key === "amount") return `<td class="p-2.5 text-emerald-700">${formatCurrency(totalAmount)}</td>`;
+                        if (c.key === "seq") return `<td class="p-2.5">الإجمالي</td>`;
+                        if (c.key === "count") return `<td class="p-2.5">${sumMembers}</td>`;
+                        if (c.key === "days") return `<td class="p-2.5">${sumDays}</td>`;
+                        if (c.key === "lecturersCount") return `<td class="p-2.5">${sumLecturers}</td>`;
+                        if (c.key === "attendanceCount") return `<td class="p-2.5 text-indigo-700 dark:text-indigo-400">${sumAttendance}</td>`;
+                        if (c.key === "amount") return `<td class="p-2.5 text-emerald-800 dark:text-emerald-300">${formatCurrency(sumAmount)}</td>`;
                         return `<td class="p-2.5">-</td>`;
                     }).join("")}
                 </tr>
@@ -3714,73 +3715,108 @@
             renderLecturersDualBlock("reportLecturersTablesContainer", rows);
         }
 
-        function exportStyledExcel({ title, headers, rows, totalRow, colWidths, sheetName, fileName }) {
+        function exportStyledExcel({ title, headers, rows, totalRow = null, colWidths = [], sheetName = "تقرير", fileName = "تقرير.xlsx" }) {
+            if (typeof XLSX === "undefined") return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
             const wb = XLSX.utils.book_new();
-            const aoa = [];
+            const wsData = [];
+            const colCount = Math.max(headers.length, totalRow ? totalRow.length : 0, 1);
 
-            aoa.push([title]);
-            aoa.push([`تاريخ التصدير: ${getTodayIsoDate()} — عدد السجلات: ${rows.length}`]);
-            aoa.push(headers);
-            rows.forEach(r => aoa.push(r));
-            if (totalRow) aoa.push(totalRow);
+            const titleRow = [title];
+            while (titleRow.length < colCount) titleRow.push("");
+            wsData.push(titleRow);
+            wsData.push(headers);
+            rows.forEach(r => wsData.push(r));
+            if (totalRow) wsData.push(totalRow);
 
-            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
             ws["!dir"] = "rtl";
+            if (!wb.Workbook) wb.Workbook = {};
+            wb.Workbook.Views = [{ RTL: true }];
+
+            if (colCount > 1) {
+                ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: colCount - 1 } }];
+            }
 
             const borderStyle = {
-                top: { style: "thin", color: { rgb: "94A3B8" } },
-                bottom: { style: "thin", color: { rgb: "94A3B8" } },
-                left: { style: "thin", color: { rgb: "94A3B8" } },
-                right: { style: "thin", color: { rgb: "94A3B8" } }
+                top: { style: "thin", color: { rgb: "CBD5E1" } },
+                bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+                left: { style: "thin", color: { rgb: "CBD5E1" } },
+                right: { style: "thin", color: { rgb: "CBD5E1" } }
             };
 
-            const lastColIdx = Math.max(0, headers.length - 1);
-            ws["!merges"] = [
-                { s: { r: 0, c: 0 }, e: { r: 0, c: lastColIdx } },
-                { s: { r: 1, c: 0 }, e: { r: 1, c: lastColIdx } }
-            ];
+            const titleStyle = {
+                font: { name: "Calibri", sz: 14, bold: true, color: { rgb: "FFFFFF" } },
+                fill: { fgColor: { rgb: "047857" } },
+                alignment: { horizontal: "center", vertical: "center" }
+            };
 
-            for (let r = 0; r < aoa.length; r++) {
-                for (let c = 0; c <= lastColIdx; c++) {
-                    const addr = XLSX.utils.encode_cell({ r, c });
-                    if (!ws[addr]) ws[addr] = { t: "s", v: "" };
-                    let style = {
-                        font: { name: "Tajawal", sz: 11, bold: false, color: { rgb: "0F172A" } },
-                        alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                        border: borderStyle
-                    };
-                    if (r === 0) {
-                        style.font = { name: "Tajawal", sz: 14, bold: true, color: { rgb: "FFFFFF" } };
-                        style.fill = { fgColor: { rgb: "047857" } };
-                    } else if (r === 1) {
-                        style.font = { name: "Tajawal", sz: 10, italic: true, color: { rgb: "064E3B" } };
-                        style.fill = { fgColor: { rgb: "ECFDF5" } };
-                    } else if (r === 2) {
-                        style.font = { name: "Tajawal", sz: 11, bold: true, color: { rgb: "FFFFFF" } };
-                        style.fill = { fgColor: { rgb: "065F46" } };
-                    } else if (totalRow && r === aoa.length - 1) {
-                        style.font = { name: "Tajawal", sz: 11, bold: true, color: { rgb: "064E3B" } };
-                        style.fill = { fgColor: { rgb: "FEF3C7" } };
-                    } else if (r % 2 === 1) {
-                        style.fill = { fgColor: { rgb: "F8FAFC" } };
-                    }
-                    ws[addr].s = style;
+            const headerStyle = {
+                font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "064E3B" } },
+                fill: { fgColor: { rgb: "D1FAE5" } },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                border: borderStyle
+            };
+
+            const dataStyle = {
+                font: { name: "Calibri", sz: 11, bold: false, color: { rgb: "0F172A" } },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                border: borderStyle
+            };
+
+            const totalStyle = {
+                font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "78350F" } },
+                fill: { fgColor: { rgb: "FEF3C7" } },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                border: {
+                    top: { style: "medium", color: { rgb: "047857" } },
+                    bottom: { style: "medium", color: { rgb: "047857" } },
+                    left: { style: "thin", color: { rgb: "94A3B8" } },
+                    right: { style: "thin", color: { rgb: "94A3B8" } }
+                }
+            };
+
+            for (let c = 0; c < colCount; c++) {
+                const ref = XLSX.utils.encode_cell({ r: 0, c });
+                if (ws[ref]) ws[ref].s = titleStyle;
+            }
+
+            for (let c = 0; c < headers.length; c++) {
+                const ref = XLSX.utils.encode_cell({ r: 1, c });
+                if (ws[ref]) ws[ref].s = headerStyle;
+            }
+
+            for (let i = 0; i < rows.length; i++) {
+                const rIdx = i + 2;
+                for (let c = 0; c < rows[i].length; c++) {
+                    const ref = XLSX.utils.encode_cell({ r: rIdx, c });
+                    if (ws[ref]) ws[ref].s = dataStyle;
                 }
             }
 
-            ws["!cols"] = (colWidths || headers.map(() => 18)).map(wch => ({ wch }));
-            ws["!rows"] = aoa.map((_, idx) => ({ hpt: idx === 0 ? 28 : (idx === 2 ? 24 : 20) }));
+            if (totalRow) {
+                const totIdx = rows.length + 2;
+                for (let c = 0; c < totalRow.length; c++) {
+                    const ref = XLSX.utils.encode_cell({ r: totIdx, c });
+                    if (ws[ref]) ws[ref].s = totalStyle;
+                }
+            }
 
-            XLSX.utils.book_append_sheet(wb, ws, (sheetName || "التقرير").slice(0, 31));
+            ws["!rows"] = [{ hpt: 28 }, { hpt: 24 }];
+            for (let i = 0; i < rows.length; i++) ws["!rows"].push({ hpt: 21 });
+            if (totalRow) ws["!rows"].push({ hpt: 24 });
+
+            ws["!cols"] = colWidths.length === colCount
+                ? colWidths.map(w => ({ wch: w }))
+                : headers.map(() => ({ wch: 20 }));
+
+            const safeSheetName = String(sheetName).replace(/[\\/?*[\]:]/g, "_").slice(0, 31) || "تقرير";
+            XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
             XLSX.writeFile(wb, fileName);
         }
 
-        function exportSheetXLSX(rows, fileName, sheetName = "تقرير الوفود", reportTitle = "تقرير الوفود — برنامج بغداد") {
-            if (typeof XLSX === "undefined") return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
+        function exportSheetXLSX(rows, fileName, sheetName, reportTitle = "تقرير الوفود — برنامج بغداد") {
             const lecPairs = buildDynamicLecturerPairs(rows);
-            const headers = [
-                "ت", "المنسق", "الفترة (من - إلى)", "اليوم", "مسؤول الوفد", "مساعد المسؤول"
-            ];
+            const headers = ["ت", "المنسق", "الفترة (من - إلى)", "اليوم", "مسؤول الوفد", "المساعد"];
             lecPairs.forEach(p => {
                 headers.push(p.nameLabel);
                 headers.push(p.attLabel);
@@ -3788,27 +3824,26 @@
             headers.push("عدد حضور الجلسات", "المحافظة", "المنطقة", "العدد", "عدد الأيام", "التقييم", "نوع الوفد", "نوع البرنامج", "المبلغ (د.ع)", "تاريخ الوصل", "الملاحظات");
 
             const dataRows = rows.map((d, i) => {
-                const daysVal = Number(d.days || 1);
                 const normLec = normalizeLecturers(d.lecturers);
-                const row = [
+                const rowArr = [
                     i + 1,
                     getCoordinatorName(d.coordinatorId),
-                    formatPeriodRange(d.date, daysVal),
+                    formatPeriodRange(d.date, d.days),
                     d.day || getArabicDayName(d.date),
                     d.leader,
                     d.assistant || "-"
                 ];
                 lecPairs.forEach(p => {
                     const item = normLec[p.index];
-                    row.push(item ? item.name : "-");
-                    row.push(item ? Number(item.attendance || 0) : "-");
+                    rowArr.push(item ? item.name : "-");
+                    rowArr.push(item ? Number(item.attendance || 0) : "-");
                 });
-                row.push(
+                rowArr.push(
                     getSessionAttendanceValue(d),
                     d.province,
                     d.area || "-",
                     Number(d.count || 0),
-                    daysVal,
+                    Number(d.days || 1),
                     d.rating || "-",
                     d.type || "-",
                     d.program || "-",
@@ -3816,12 +3851,10 @@
                     d.amountDate || d.date || "-",
                     d.notes || "-"
                 );
-                return row;
+                return rowArr;
             });
 
-            const totalRow = [
-                "الإجمالي", "", "", "", `${rows.length} وفد`, ""
-            ];
+            const totalRow = ["الإجمالي", "", "", "", "", ""];
             lecPairs.forEach(() => {
                 totalRow.push("");
                 totalRow.push("");
@@ -3836,18 +3869,68 @@
                 "", ""
             );
 
-            const colWidths = [6, 18, 22, 12, 20, 16];
+            const colWidths = [7, 20, 24, 12, 22, 18];
             lecPairs.forEach(() => {
-                colWidths.push(20);
+                colWidths.push(22);
                 colWidths.push(14);
             });
-            colWidths.push(18, 16, 15, 10, 12, 12, 18, 18, 18, 15, 24);
+            colWidths.push(18, 16, 16, 10, 12, 12, 18, 18, 18, 16, 26);
 
-            exportStyledExcel({ title: reportTitle, headers, rows: dataRows, totalRow, colWidths, sheetName, fileName });
-            showToast(`تم تصدير ملف الإكسل (${fileName}) بنجاح ✓`);
+            const hdr = (appState.settings?.officialHeader || "").trim();
+            const fullTitle = hdr ? `${hdr} — ${reportTitle}` : reportTitle;
+
+            exportStyledExcel({ title: fullTitle, headers, rows: dataRows, totalRow, colWidths, sheetName, fileName });
+            showToast("تم تصدير ملف Excel المنسق بنجاح ✓");
         }
 
-        function exportLecturersBundleExcel(rows, fileName, reportTitle = "تقرير المحاضرين — برنامج بغداد") {
+        function exportCoordinatorExcel() {
+            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
+            if (!coord) return;
+            const { filteredRows } = getFilteredCoordinatorRows();
+            exportSheetXLSX(filteredRows, `وفود_المنسق_${coord.name.replace(/\s+/g, "_")}.xlsx`, coord.name, `سجل وفود المنسق: ${coord.name}`);
+        }
+
+        function exportCoordinatorLecturersExcel() {
+            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
+            if (!coord) return;
+            const { filteredRows } = getFilteredCoordinatorRows();
+            exportLecturersBundleExcel(filteredRows, `محاضرو_المنسق_${coord.name.replace(/\s+/g, "_")}.xlsx`, `تقرير المحاضرين — المنسق: ${coord.name}`);
+        }
+
+        function exportCustomReportExcel() {
+            const rows = getReportFilteredData();
+            const baseCols = getSelectedReportColumns();
+            const cols = expandReportColumnsWithLecturers(baseCols, rows);
+            const headers = cols.map(c => c.label);
+            const dataRows = rows.map((d, i) => cols.map(c => getCellValueForColumn(c, d, i)));
+
+            const totalRow = cols.map(c => {
+                if (c.key === "seq") return "الإجمالي";
+                if (c.key === "count") return rows.reduce((s, d) => s + Number(d.count || 0), 0);
+                if (c.key === "days") return rows.reduce((s, d) => s + Number(d.days || 1), 0);
+                if (c.key === "lecturersCount") return rows.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
+                if (c.key === "attendanceCount") return rows.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
+                if (c.key === "amount") return rows.reduce((s, d) => s + Number(d.amount || 0), 0);
+                return "";
+            });
+
+            const hdr = (appState.settings?.officialHeader || "").trim();
+            const titleBase = document.getElementById("reportPreviewTitle")?.textContent || "تقرير الوفود — برنامج بغداد";
+            const fullTitle = hdr ? `${hdr} — ${titleBase}` : titleBase;
+
+            exportStyledExcel({
+                title: fullTitle,
+                headers,
+                rows: dataRows,
+                totalRow,
+                colWidths: cols.map(() => 20),
+                sheetName: "تقرير الوفود",
+                fileName: `تقرير_الوفود_برنامج_بغداد_${getTodayIsoDate()}.xlsx`
+            });
+            showToast("تم تصدير تقرير الوفود Excel بنجاح ✓");
+        }
+
+        function exportLecturersBundleExcel(rows, fileName = "إحصائية_المحاضرين_برنامج_بغداد.xlsx", titleLabel = "تقرير المحاضرين — برنامج بغداد") {
             if (typeof XLSX === "undefined") return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
             const summaryList = computePerLecturerStats(rows);
             const sessionEntries = getSessionEntriesFromRows(rows);
@@ -3855,90 +3938,99 @@
             const totalAttendance = sessionEntries.reduce((s, r) => s + r.attendance, 0);
             const totalDelegations = rows.length;
 
+            const hdr = (appState.settings?.officialHeader || "").trim();
+            const fullTitle = hdr ? `${hdr} — ${titleLabel}` : titleLabel;
+
             const wb = XLSX.utils.book_new();
             const borderStyle = {
-                top: { style: "thin", color: { rgb: "94A3B8" } },
-                bottom: { style: "thin", color: { rgb: "94A3B8" } },
-                left: { style: "thin", color: { rgb: "94A3B8" } },
-                right: { style: "thin", color: { rgb: "94A3B8" } }
+                top: { style: "thin", color: { rgb: "CBD5E1" } },
+                bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+                left: { style: "thin", color: { rgb: "CBD5E1" } },
+                right: { style: "thin", color: { rgb: "CBD5E1" } }
             };
-
-            const buildStyledSheet = (aoa, colWidths, titleSpanCols) => {
-                const ws = XLSX.utils.aoa_to_sheet(aoa);
-                ws["!dir"] = "rtl";
-                ws["!merges"] = [
-                    { s: { r: 0, c: 0 }, e: { r: 0, c: titleSpanCols } },
-                    { s: { r: 1, c: 0 }, e: { r: 1, c: titleSpanCols } }
-                ];
-                for (let r = 0; r < aoa.length; r++) {
-                    for (let c = 0; c <= titleSpanCols; c++) {
-                        const addr = XLSX.utils.encode_cell({ r, c });
-                        if (!ws[addr]) ws[addr] = { t: "s", v: "" };
-                        let style = {
-                            font: { name: "Tajawal", sz: 11, bold: false, color: { rgb: "0F172A" } },
-                            alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                            border: borderStyle
-                        };
-                        if (r === 0) {
-                            style.font = { name: "Tajawal", sz: 14, bold: true, color: { rgb: "FFFFFF" } };
-                            style.fill = { fgColor: { rgb: "6D28D9" } };
-                        } else if (r === 1) {
-                            style.font = { name: "Tajawal", sz: 10, italic: true, color: { rgb: "4C1D95" } };
-                            style.fill = { fgColor: { rgb: "F3E8FF" } };
-                        } else if (r === 2) {
-                            style.font = { name: "Tajawal", sz: 11, bold: true, color: { rgb: "FFFFFF" } };
-                            style.fill = { fgColor: { rgb: "5B21B6" } };
-                        } else if (r === aoa.length - 1) {
-                            style.font = { name: "Tajawal", sz: 11, bold: true, color: { rgb: "78350F" } };
-                            style.fill = { fgColor: { rgb: "FEF3C7" } };
-                        }
-                        ws[addr].s = style;
-                    }
+            const titleStyle = {
+                font: { name: "Calibri", sz: 14, bold: true, color: { rgb: "FFFFFF" } },
+                fill: { fgColor: { rgb: "6B21A8" } },
+                alignment: { horizontal: "center", vertical: "center" }
+            };
+            const headerStyle = {
+                font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "4C1D95" } },
+                fill: { fgColor: { rgb: "EDE9FE" } },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                border: borderStyle
+            };
+            const dataStyle = {
+                font: { name: "Calibri", sz: 11, bold: false, color: { rgb: "0F172A" } },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                border: borderStyle
+            };
+            const totalStyle = {
+                font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "78350F" } },
+                fill: { fgColor: { rgb: "FEF3C7" } },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true },
+                border: {
+                    top: { style: "medium", color: { rgb: "6B21A8" } },
+                    bottom: { style: "medium", color: { rgb: "6B21A8" } },
+                    left: { style: "thin", color: { rgb: "94A3B8" } },
+                    right: { style: "thin", color: { rgb: "94A3B8" } }
                 }
-                ws["!cols"] = colWidths.map(wch => ({ wch }));
-                ws["!rows"] = aoa.map((_, idx) => ({ hpt: idx === 0 ? 28 : (idx === 2 ? 24 : 20) }));
-                return ws;
             };
 
-            const summaryAoa = [
-                [`${reportTitle} — قائمة المحاضرين`],
-                [`تاريخ التصدير: ${getTodayIsoDate()}`],
+            const ws1Data = [
+                [fullTitle, "", ""],
                 ["اسم المحاضر", "عدد الجلسات", "إجمالي الحضور"],
-                ...summaryList.map(item => [item.name, item.sessions, item.attendance]),
-                ["الإحصائية النهائية", `عدد الجلسات: ${totalSessions} | عدد حضور الجلسات: ${totalAttendance} | عدد الوفود: ${totalDelegations}`, `عدد حضور الجلسات: ${totalAttendance}`]
+                ...(summaryList.length > 0
+                    ? summaryList.map(x => [x.name, x.sessions, x.attendance])
+                    : [["لا توجد بيانات محاضرين", 0, 0]]),
+                ["الإحصائية النهائية", `عدد الجلسات: ${totalSessions} | عدد حضور الجلسات: ${totalAttendance} | عدد الوفود: ${totalDelegations}`, ""]
             ];
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(summaryAoa, [28, 28, 22], 2), "قائمة المحاضرين");
+            const ws1 = XLSX.utils.aoa_to_sheet(ws1Data);
+            ws1["!dir"] = "rtl";
+            ws1["!merges"] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 2 } },
+                { s: { r: ws1Data.length - 1, c: 1 }, e: { r: ws1Data.length - 1, c: 2 } }
+            ];
+            for (let c = 0; c < 3; c++) {
+                if (ws1[XLSX.utils.encode_cell({ r: 0, c })]) ws1[XLSX.utils.encode_cell({ r: 0, c })].s = titleStyle;
+                if (ws1[XLSX.utils.encode_cell({ r: 1, c })]) ws1[XLSX.utils.encode_cell({ r: 1, c })].s = headerStyle;
+                if (ws1[XLSX.utils.encode_cell({ r: ws1Data.length - 1, c })]) ws1[XLSX.utils.encode_cell({ r: ws1Data.length - 1, c })].s = totalStyle;
+            }
+            for (let r = 2; r < ws1Data.length - 1; r++) {
+                for (let c = 0; c < 3; c++) {
+                    if (ws1[XLSX.utils.encode_cell({ r, c })]) ws1[XLSX.utils.encode_cell({ r, c })].s = dataStyle;
+                }
+            }
+            ws1["!cols"] = [{ wch: 28 }, { wch: 18 }, { wch: 22 }];
+            XLSX.utils.book_append_sheet(wb, ws1, "قائمة المحاضرين");
 
-            const sessionsAoa = [
-                [`${reportTitle} — حضور كل محاضر في كل جلسة`],
-                [`تاريخ التصدير: ${getTodayIsoDate()}`],
+            const ws2Data = [
+                [fullTitle, ""],
                 ["اسم المحاضر", "عدد الحضور"],
-                ...sessionEntries.map(sr => [sr.name, sr.attendance]),
+                ...(sessionEntries.length > 0
+                    ? sessionEntries.map(s => [s.name, s.attendance])
+                    : [["لا توجد جلسات مسجلة", 0]]),
                 ["الإحصائية النهائية", `عدد الجلسات: ${totalSessions} | عدد حضور الجلسات: ${totalAttendance} | عدد الوفود: ${totalDelegations}`]
             ];
-            XLSX.utils.book_append_sheet(wb, buildStyledSheet(sessionsAoa, [30, 34], 1), "حضور كل جلسة");
+            const ws2 = XLSX.utils.aoa_to_sheet(ws2Data);
+            ws2["!dir"] = "rtl";
+            ws2["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
+            for (let c = 0; c < 2; c++) {
+                if (ws2[XLSX.utils.encode_cell({ r: 0, c })]) ws2[XLSX.utils.encode_cell({ r: 0, c })].s = titleStyle;
+                if (ws2[XLSX.utils.encode_cell({ r: 1, c })]) ws2[XLSX.utils.encode_cell({ r: 1, c })].s = headerStyle;
+                if (ws2[XLSX.utils.encode_cell({ r: ws2Data.length - 1, c })]) ws2[XLSX.utils.encode_cell({ r: ws2Data.length - 1, c })].s = totalStyle;
+            }
+            for (let r = 2; r < ws2Data.length - 1; r++) {
+                for (let c = 0; c < 2; c++) {
+                    if (ws2[XLSX.utils.encode_cell({ r, c })]) ws2[XLSX.utils.encode_cell({ r, c })].s = dataStyle;
+                }
+            }
+            ws2["!cols"] = [{ wch: 28 }, { wch: 36 }];
+            XLSX.utils.book_append_sheet(wb, ws2, "حضور كل جلسة");
 
+            if (!wb.Workbook) wb.Workbook = {};
+            wb.Workbook.Views = [{ RTL: true }];
             XLSX.writeFile(wb, fileName);
-            showToast(`تم تصدير ملف المحاضرين (${fileName}) بنجاح ✓`);
-        }
-
-        function exportCoordinatorExcel() {
-            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
-            if (!coord) return;
-            const { filteredRows } = getFilteredCoordinatorRows();
-            exportSheetXLSX(filteredRows, `سجل_المنسق_${coord.name.replace(/\s+/g, "_")}.xlsx`, coord.name, `سجل وفود المنسق: ${coord.name}`);
-        }
-
-        function exportCoordinatorLecturersExcel() {
-            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
-            if (!coord) return;
-            const { filteredRows } = getFilteredCoordinatorRows();
-            exportLecturersBundleExcel(filteredRows, `محاضرين_المنسق_${coord.name.replace(/\s+/g, "_")}.xlsx`, `تقرير المحاضرين — المنسق: ${coord.name}`);
-        }
-
-        function exportCustomReportExcel() {
-            const rows = getReportFilteredData();
-            exportSheetXLSX(rows, `تقرير_الوفود_برنامج_بغداد_${getTodayIsoDate()}.xlsx`, "تقرير الوفود", document.getElementById("reportPreviewTitle").textContent);
+            showToast("تم تصدير ملف المحاضرين Excel المستقل بنجاح ✓");
         }
 
         function exportLecturersStatsExcel() {
@@ -3946,33 +4038,11 @@
             exportLecturersBundleExcel(rows, `إحصائية_المحاضرين_برنامج_بغداد_${getTodayIsoDate()}.xlsx`, "تقرير المحاضرين — برنامج بغداد");
         }
 
-        function parseLecturersFromImportRow(r) {
-            const list = [];
-            for (let i = 1; i <= 10; i++) {
-                const nameVal = String(r[`المحاضر ${i}`] ?? r[`المحاضر${i}`] ?? r[`Lecturer ${i}`] ?? "").trim();
-                const attVal = Number(r[`عدد حضور المحاضر ${i}`] ?? r[`حضور المحاضر ${i}`] ?? r[`عدد الحضور ${i}`] ?? r[`حضور ${i}`] ?? 0);
-                if (nameVal) {
-                    list.push({ name: nameVal, attendance: isNaN(attVal) ? 0 : Math.max(0, attVal) });
-                }
-            }
-            if (list.length === 0) {
-                const rawLec = String(r["المحاضرون"] ?? r["المحاضر"] ?? r["lecturer"] ?? "").trim();
-                if (rawLec) {
-                    rawLec.split(/[،,]+/).map(x => x.trim()).filter(Boolean).forEach(part => {
-                        const match = part.match(/^(.*?)\s*\((\d+)\s*حضور\)$/);
-                        if (match) {
-                            list.push({ name: match[1].trim(), attendance: Number(match[2] || 0) });
-                        } else {
-                            list.push({ name: part, attendance: 0 });
-                        }
-                    });
-                }
-            }
-            return list;
-        }
-
+        /* ==========================================================================
+           10. EXCEL IMPORT (.xlsx / .csv) WITH MULTI-LECTURER COLUMNS SUPPORT
+           ========================================================================== */
         function openImportModal() {
-            if (!canEdit()) return showToast("صلاحيتك الحالية لا تسمح بالاستيراد", "error");
+            if (!canEdit()) return showToast("ليس لديك صلاحية الاستيراد", "error");
             pendingImportRows = [];
             document.getElementById("importPreviewBox").innerHTML = "";
             document.getElementById("confirmImportBtn").disabled = true;
@@ -3980,60 +4050,95 @@
             document.getElementById("importModal").classList.remove("hidden");
         }
 
+        function parseLecturersFromImportRow(row) {
+            const parsed = [];
+            const keys = Object.keys(row);
+            for (let i = 1; i <= 15; i++) {
+                const nameKey = keys.find(k => k.trim() === `المحاضر ${i}` || k.trim().toLowerCase() === `lecturer ${i}`);
+                if (nameKey && String(row[nameKey] || "").trim() !== "") {
+                    const attKey = keys.find(k =>
+                        k.trim() === `عدد الحضور ${i}` ||
+                        (i === 1 && k.trim() === "عدد الحضور") ||
+                        k.trim().toLowerCase() === `attendance ${i}`
+                    );
+                    const attVal = attKey ? Math.max(0, Number(row[attKey] || 0)) : 0;
+                    parsed.push({ name: String(row[nameKey]).trim(), attendance: attVal });
+                }
+            }
+            if (parsed.length > 0) return parsed;
+
+            const rawLec = String(row["المحاضرون"] || row["المحاضر"] || "").trim();
+            if (!rawLec) return [];
+            return rawLec.split(/[،,؛;]/).map(part => {
+                const s = part.trim();
+                if (!s) return null;
+                const match = s.match(/^(.*?)\s*\((\d+)\s*(?:حضور)?\)$/);
+                if (match) {
+                    return { name: match[1].trim(), attendance: Math.max(0, Number(match[2] || 0)) };
+                }
+                return { name: s, attendance: 0 };
+            }).filter(Boolean);
+        }
+
         function previewExcelImport(e) {
             const file = e.target.files[0];
             if (!file) return;
+            if (typeof XLSX === "undefined") {
+                return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
+            }
             const reader = new FileReader();
             reader.onload = function (ev) {
-                const data = new Uint8Array(ev.target.result);
-                const wb = XLSX.read(data, { type: "array" });
+                const wb = XLSX.read(ev.target.result, { type: "binary" });
                 const ws = wb.Sheets[wb.SheetNames[0]];
-                const jsonRows = XLSX.utils.sheet_to_json(ws);
-                pendingImportRows = jsonRows.map(r => {
-                    const startDate = String(r["التاريخ"] || r["تاريخ أول يوم"] || r["date"] || getTodayIsoDate()).slice(0, 10);
-                    const days = Math.max(1, Number(r["عدد الأيام"] || r["الأيام"] || r["days"] || 1));
-                    const endDate = String(r["تاريخ آخر يوم"] || calculateEndDate(startDate, days)).slice(0, 10);
+                const json = XLSX.utils.sheet_to_json(ws);
+                pendingImportRows = json.map(r => {
+                    const dateVal = String(r["التاريخ"] || r["تاريخ أول يوم"] || r["date"] || getTodayIsoDate()).slice(0, 10);
+                    const daysVal = Math.max(1, Number(r["عدد الأيام"] || r["الأيام"] || r["days"] || 1));
+                    const endDateVal = calculateEndDate(dateVal, daysVal);
                     const lecturers = parseLecturersFromImportRow(r);
                     const lecSum = lecturers.reduce((s, x) => s + Number(x.attendance || 0), 0);
-                    const rawSessAtt = Number(r["عدد حضور الجلسات"] ?? r["حضور الجلسة"] ?? r["عدد الحضور"] ?? 0);
+                    const rawSessAtt = Number(r["عدد حضور الجلسات"] || r["حضور الجلسات"] || 0);
                     const attendanceCount = rawSessAtt > 0 ? rawSessAtt : lecSum;
+                    const amountVal = Number(r["المبلغ"] || r["amount"] || 0);
+                    const amountDateVal = String(r["تاريخ الوصل"] || (amountVal > 0 ? getTodayIsoDate() : dateVal)).slice(0, 10);
+
                     return {
                         id: "d" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
                         coordinatorId: activeCoordinatorId || (appState.coordinators[0]?.id || ""),
-                        date: startDate,
-                        endDate,
-                        day: String(r["اليوم"] || getArabicDayName(startDate)),
-                        leader: String(r["مسؤول الوفد"] || r["leader"] || "غير مسمى"),
-                        assistant: String(r["مساعد مسؤول الوفد"] || r["المساعد"] || ""),
+                        date: dateVal,
+                        endDate: endDateVal,
+                        day: getArabicDayName(dateVal),
+                        leader: String(r["مسؤول الوفد"] || r["leader"] || "غير مسمى").trim(),
+                        assistant: String(r["مساعد مسؤول الوفد"] || r["المساعد"] || "").trim(),
                         lecturers,
                         attendanceCount,
-                        days,
-                        province: String(r["المحافظة"] || r["province"] || "بغداد"),
-                        area: String(r["المنطقة"] || ""),
+                        province: String(r["المحافظة"] || r["province"] || "بغداد").trim(),
+                        area: String(r["المنطقة"] || r["area"] || "").trim(),
                         count: Number(r["عدد الوفد"] || r["العدد"] || 1),
-                        rating: String(r["تقييم الوفد"] || r["التقييم"] || "جيد"),
-                        type: String(r["نوع الوفد"] || ""),
-                        program: String(r["نوع البرنامج"] || r["البرنامج"] || appState.lists.programs[0] || "برنامج عام"),
-                        amount: Number(r["المبلغ"] || r["amount"] || 0),
-                        amountDate: String(r["تاريخ الوصل"] || startDate).slice(0, 10),
-                        notes: String(r["الملاحظات"] || "")
+                        days: daysVal,
+                        rating: String(r["تقييم الوفد"] || r["التقييم"] || "جيد").trim(),
+                        type: String(r["نوع الوفد"] || r["type"] || "").trim(),
+                        program: String(r["نوع البرنامج"] || r["البرنامج"] || appState.lists.programs[0] || "برنامج عام").trim(),
+                        amount: amountVal,
+                        amountDate: amountDateVal,
+                        notes: String(r["الملاحظات"] || "").trim(),
+                        receiptImage: "",
+                        updatedBy: getCurrentUserLabel(),
+                        updatedAt: new Date().toLocaleString('ar-IQ')
                     };
                 });
 
-                document.getElementById("importPreviewBox").innerHTML = `
-                    <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 font-bold">
-                        تمت قراءة ${pendingImportRows.length} سجل جاهز للاستيراد إلى سجل المنسق (${escapeHtml(getCoordinatorName(activeCoordinatorId))}).
-                    </div>
-                `;
+                document.getElementById("importPreviewBox").innerHTML =
+                    `<div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200 font-bold">تمت قراءة ${pendingImportRows.length} سجل جاهز للاستيراد.</div>`;
                 document.getElementById("confirmImportBtn").disabled = pendingImportRows.length === 0;
             };
-            reader.readAsArrayBuffer(file);
+            reader.readAsBinaryString(file);
         }
 
         function confirmExcelImport() {
-            if (!pendingImportRows.length) return;
+            if (pendingImportRows.length === 0) return;
             appState.delegations.unshift(...pendingImportRows);
-            addAuditLog("استيراد Excel", `استيراد ${pendingImportRows.length} سجل وفد للمنسق ${getCoordinatorName(activeCoordinatorId)}`);
+            addAuditLog("استيراد Excel", `استيراد ${pendingImportRows.length} سجل وفد إلى المنسق ${getCoordinatorName(activeCoordinatorId)}`);
             saveState();
             document.getElementById("importModal").classList.add("hidden");
             renderCoordinatorTable();
@@ -4041,7 +4146,7 @@
         }
 
         /* ==========================================================================
-           10. TRASH, SETTINGS, AUDIT LOG & BACKUP
+           11. TRASH, SETTINGS, BACKUP & AUDIT LOG
            ========================================================================== */
         function renderTrash() {
             const tbody = document.getElementById("trashTableBody");
@@ -4053,57 +4158,70 @@
                 <tr>
                     <td class="p-3 font-bold">${escapeHtml(d.leader)}</td>
                     <td class="p-3">${escapeHtml(getCoordinatorName(d.coordinatorId))}</td>
-                    <td class="p-3">${escapeHtml(formatPeriodRange(d.date, d.days))} (${Number(d.days || 1)} يوم)</td>
+                    <td class="p-3">${escapeHtml(formatPeriodRange(d.date, d.days))}</td>
                     <td class="p-3">${escapeHtml(d.province)}</td>
                     <td class="p-3">${escapeHtml(d.program)}</td>
                     <td class="p-3 font-bold text-emerald-600">${formatCurrency(d.amount)}</td>
-                    <td class="p-3 text-slate-400">${escapeHtml(d.deletedAt || "-")}</td>
-                    <td class="p-3 text-center">
-                        <button onclick="restoreFromTrash(${idx})" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">استرجاع</button>
+                    <td class="p-3 text-slate-400">${escapeHtml(d.deletedAt || '-')}</td>
+                    <td class="p-3 text-center space-x-1 space-x-reverse">
+                        <button onclick="restoreFromTrash(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">استرجاع</button>
+                        <button onclick="deletePermanently(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">حذف نهائي</button>
                     </td>
                 </tr>
             `).join("");
         }
 
         function restoreFromTrash(idx) {
+            if (!canEdit()) return showToast("ليس لديك صلاحية الاسترجاع", "error");
             const [item] = appState.trash.splice(idx, 1);
-            if (!item) return;
             delete item.deletedAt;
             appState.delegations.unshift(item);
-            addAuditLog("استرجاع من السلة", `استرجاع سجل الوفد "${item.leader}"`);
+            addAuditLog("استرجاع من السلة", `استرجاع وفد "${item.leader}"`);
             saveState();
-            renderTrash();
             renderSidebarLists();
+            renderTrash();
             showToast("تم استرجاع السجل بنجاح ✓");
+        }
+
+        function deletePermanently(idx) {
+            if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه الحذف النهائي", "error");
+            const [item] = appState.trash.splice(idx, 1);
+            addAuditLog("حذف نهائي", `حذف وفد "${item.leader}" نهائياً من السلة`);
+            saveState();
+            renderSidebarLists();
+            renderTrash();
+            showToast("تم الحذف النهائي");
         }
 
         function emptyTrash() {
             if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه إفراغ السلة", "error");
-            if (!appState.trash.length) return;
             appState.trash = [];
-            addAuditLog("إفراغ السلة", "تم إفراغ سلة المحذوفات نهائياً");
+            addAuditLog("إفراغ السلة", "تم إفراغ سلة المحذوفات بالكامل");
             saveState();
-            renderTrash();
             renderSidebarLists();
+            renderTrash();
             showToast("تم إفراغ سلة المحذوفات");
+        }
+
+        function saveOfficialHeader() {
+            if (!canEdit()) return showToast("ليس لديك صلاحية تعديل الإعدادات", "error");
+            const val = (document.getElementById("officialHeaderInput")?.value || "").trim();
+            appState.settings.officialHeader = val;
+            addAuditLog("تعديل الترويسة", `تحديث ترويسة الطباعة وPDF إلى "${val || 'بدون ترويسة'}"`);
+            saveState();
+            applyOfficialHeaderToPrintAreas();
+            showToast("تم حفظ ترويسة الطباعة وPDF ✓");
         }
 
         function renderSettingsPage() {
             document.getElementById("activeRoleSelect").value = appState.settings.currentUser;
-            document.getElementById("officialHeaderInput").value = appState.settings.officialHeader || "";
+            const hdrInp = document.getElementById("officialHeaderInput");
+            if (hdrInp) hdrInp.value = appState.settings.officialHeader || "";
             document.getElementById("lastBackupText").textContent = appState.settings.lastBackup
                 ? `آخر نسخة احتياطية: ${appState.settings.lastBackup}`
                 : "آخر نسخة احتياطية: لم يتم الإنشاء بعد";
             renderListManagerItems();
             renderAuditLog();
-        }
-
-        function saveOfficialHeader() {
-            appState.settings.officialHeader = document.getElementById("officialHeaderInput").value.trim();
-            applyOfficialHeaderToPrintAreas();
-            addAuditLog("تحديث الترويسة", `تم حفظ ترويسة الطباعة وPDF: "${appState.settings.officialHeader || 'بدون ترويسة'}"`);
-            saveState();
-            showToast("تم حفظ ترويسة الطباعة وPDF بنجاح ✓");
         }
 
         function renderListManagerItems() {
@@ -4118,44 +4236,99 @@
         }
 
         function addListOption() {
+            if (!canEdit()) return showToast("ليس لديك صلاحية التعديل", "error");
             const cat = document.getElementById("listManagerCategory").value;
             const val = document.getElementById("newListOptionInput").value.trim();
             if (!val) return;
             if (!appState.lists[cat].includes(val)) {
                 appState.lists[cat].push(val);
-                addAuditLog("إضافة خيار قائمة", `إضافة "${val}" إلى قائمة ${cat}`);
+                addAuditLog("تحديث القوائم", `إضافة "${val}" إلى قائمة ${cat}`);
                 saveState();
+                renderListManagerItems();
+                showToast("تمت الإضافة للقائمة");
             }
             document.getElementById("newListOptionInput").value = "";
-            renderListManagerItems();
-            populateFilterDropdowns();
-            showToast("تمت إضافة الخيار");
         }
 
         function removeListOption(cat, idx) {
+            if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه الحذف", "error");
             const [removed] = appState.lists[cat].splice(idx, 1);
-            addAuditLog("حذف خيار قائمة", `حذف "${removed}" من قائمة ${cat}`);
+            addAuditLog("حذف من القائمة", `حذف "${removed}" من قائمة ${cat}`);
             saveState();
             renderListManagerItems();
-            populateFilterDropdowns();
         }
 
         function changeActiveRole() {
-            appState.settings.currentUser = document.getElementById("activeRoleSelect").value;
-            document.getElementById("activeUserBadge").textContent = getCurrentUserLabel();
-            addAuditLog("تغيير الصلاحية", `تم التبديل إلى: ${getCurrentUserLabel()}`);
+            const role = document.getElementById("activeRoleSelect").value;
+            appState.settings.currentUser = role;
             saveState();
+            updateRoleBadge();
             showToast(`تم التبديل إلى صلاحية: ${getCurrentUserLabel()}`);
         }
 
+        function updateRoleBadge() {
+            const badge = document.getElementById("activeUserBadge");
+            if (badge) badge.textContent = getCurrentUserLabel();
+        }
+
         function updatePinCode() {
-            const np = document.getElementById("newPinInput").value.trim();
-            if (np.length < 4) return showToast("رمز PIN يجب أن يكون 4 أرقام أو أكثر", "warning");
-            appState.settings.pin = np;
+            const newPin = document.getElementById("newPinInput").value.trim();
+            if (newPin.length < 4) return showToast("يجب أن يتكون رمز PIN من 4 أرقام على الأقل", "warning");
+            appState.settings.pin = newPin;
             document.getElementById("newPinInput").value = "";
             addAuditLog("تغيير رمز PIN", "تم تحديث رمز الدخول السريع PIN");
             saveState();
-            showToast("تم تحديث رمز PIN بنجاح ✓");
+            showToast("تم حفظ رمز PIN الجديد ✓");
+        }
+
+        function downloadBackupJSON() {
+            appState.settings.lastBackup = new Date().toLocaleString('ar-IQ');
+            addAuditLog("نسخة احتياطية", "تحميل نسخة احتياطية كاملة بصيغة JSON");
+            saveState();
+            renderBackupReminderBanner();
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `نسخة_احتياطية_برنامج_بغداد_${getTodayIsoDate()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            const lb = document.getElementById("lastBackupText");
+            if (lb) lb.textContent = `آخر نسخة احتياطية: ${appState.settings.lastBackup}`;
+            showToast("تم تحميل النسخة الاحتياطية بنجاح ✓");
+        }
+
+        function restoreBackupJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!hydrateAppState(parsed)) return showToast("ملف النسخة الاحتياطية غير صالح", "error");
+                    activeCoordinatorId = appState.coordinators[0]?.id || null;
+                    addAuditLog("استعادة نسخة احتياطية", "تمت استعادة قاعدة البيانات من ملف JSON");
+                    saveState();
+                    applyTheme();
+                    updateRoleBadge();
+                    renderSidebarLists();
+                    renderDashboard();
+                    showToast("تمت استعادة النسخة الاحتياطية بنجاح ✓");
+                } catch (err) {
+                    showToast("تعذر قراءة ملف النسخة الاحتياطية", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetCleanDatabase() {
+            if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه تصفير قاعدة البيانات", "error");
+            if (!confirm("هل أنت متأكد من تصفير جميع البيانات والبدء من الصفر؟")) return;
+            initCleanDatabase();
+            activeCoordinatorId = null;
+            renderSidebarLists();
+            renderDashboard();
+            showToast("تم تصفير قاعدة البيانات بالكامل", "info");
         }
 
         function addAuditLog(action, details) {
@@ -4176,248 +4349,202 @@
             }
             tbody.innerHTML = appState.auditLogs.map(log => `
                 <tr>
-                    <td class="p-3 text-slate-400">${escapeHtml(log.time)}</td>
-                    <td class="p-3 font-bold">${escapeHtml(log.user)}</td>
-                    <td class="p-3"><span class="px-2 py-0.5 rounded bg-baghdad-100 dark:bg-baghdad-900/50 text-baghdad-800 dark:text-baghdad-300 font-bold">${escapeHtml(log.action)}</span></td>
-                    <td class="p-3 text-right">${escapeHtml(log.details)}</td>
+                    <td class="p-2.5 text-slate-400">${escapeHtml(log.time)}</td>
+                    <td class="p-2.5 font-bold">${escapeHtml(log.user)}</td>
+                    <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-baghdad-100 dark:bg-baghdad-900/50 text-baghdad-800 dark:text-baghdad-300 font-bold">${escapeHtml(log.action)}</span></td>
+                    <td class="p-2.5 text-right">${escapeHtml(log.details)}</td>
                 </tr>
             `).join("");
         }
 
-        function downloadBackupJSON() {
-            appState.settings.lastBackup = new Date().toLocaleString('ar-IQ');
-            addAuditLog("نسخة احتياطية", "تحميل نسخة احتياطية كاملة بصيغة JSON");
-            saveState();
-            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `نسخة_احتياطية_برنامج_بغداد_${getTodayIsoDate()}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            renderSettingsPage();
-            renderBackupReminderBanner();
-            showToast("تم تحميل النسخة الاحتياطية بنجاح ✓");
-        }
-
-        function restoreBackupJSON(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function (ev) {
-                try {
-                    const parsed = JSON.parse(ev.target.result);
-                    if (!parsed || !Array.isArray(parsed.coordinators) || !Array.isArray(parsed.delegations)) {
-                        return showToast("ملف النسخة الاحتياطية غير صالح", "error");
-                    }
-                    hydrateAppState(parsed);
-                    activeCoordinatorId = appState.coordinators[0]?.id || null;
-                    addAuditLog("استعادة نسخة احتياطية", `استعادة ${appState.delegations.length} سجل وفد و ${appState.coordinators.length} منسق`);
-                    saveState();
-                    applyTheme();
-                    renderSidebarLists();
-                    navigateTo("dashboard");
-                    showToast("تمت استعادة النسخة الاحتياطية بالكامل ✓");
-                } catch (err) {
-                    showToast("تعذر قراءة ملف JSON", "error");
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function resetCleanDatabase() {
-            if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه تصفير قاعدة البيانات", "error");
-            if (!confirm("هل أنت متأكد من تصفير جميع البيانات والبدء بقاعدة بيانات فارغة؟")) return;
-            initCleanDatabase();
-            activeCoordinatorId = null;
-            renderSidebarLists();
-            navigateTo("dashboard");
-            showToast("تم تصفير قاعدة البيانات بنجاح", "info");
-        }
-
         /* ==========================================================================
-           11. PWA SERVICE WORKER & INSTALL PROMPT MANAGER
+           12. PWA MANIFEST, SERVICE WORKER & MOBILE INSTALL PROMPT
            ========================================================================== */
-        let deferredPwaPrompt = null;
+        let deferredPwaInstallPrompt = null;
 
-        function isRunningStandalone() {
-            return window.matchMedia("(display-mode: standalone)").matches
-                || window.navigator.standalone === true
-                || document.referrer.startsWith("android-app://");
+        function isStandaloneApp() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         }
 
-        function updatePwaInstallButtons() {
-            const headerBtn = document.getElementById("pwaInstallHeaderBtn");
-            const bannerBtn = document.getElementById("pwaBannerInstallBtn");
-            const modalBtn = document.getElementById("pwaModalInstallBtn");
+        function refreshPwaUi() {
+            const installHeaderBtn = document.getElementById("pwaInstallHeaderBtn");
+            const installBannerBtn = document.getElementById("pwaBannerInstallBtn");
+            const modalInstallBtn = document.getElementById("pwaModalInstallBtn");
             const modeBadge = document.getElementById("pwaModeBadge");
+            const bannerDesc = document.getElementById("pwaBannerDesc");
 
-            if (isRunningStandalone()) {
-                if (headerBtn) headerBtn.classList.add("hidden");
-                if (bannerBtn) bannerBtn.classList.add("hidden");
-                if (modalBtn) modalBtn.classList.add("hidden");
-                if (modeBadge) modeBadge.textContent = "يعمل كتطبيق مثبت (Standalone)";
+            if (isStandaloneApp()) {
+                if (installHeaderBtn) installHeaderBtn.classList.add("hidden");
+                if (installBannerBtn) installBannerBtn.classList.add("hidden");
+                if (modalInstallBtn) modalInstallBtn.classList.add("hidden");
+                if (modeBadge) modeBadge.textContent = "مثبّت كأيقونة تطبيق (Standalone)";
+                if (bannerDesc) bannerDesc.textContent = "أنت تستخدم «برنامج بغداد» كأيقونة تطبيق مستقلة مع حفظ محلي فوري ومزامنة سحابية.";
                 return;
             }
 
-            const showPromptBtn = Boolean(deferredPwaPrompt);
-            [headerBtn, bannerBtn, modalBtn].forEach(btn => {
-                if (!btn) return;
-                if (showPromptBtn) {
-                    btn.classList.remove("hidden");
-                    btn.classList.add("flex");
-                } else {
-                    btn.classList.add("hidden");
-                    btn.classList.remove("flex");
-                }
-            });
+            if (deferredPwaInstallPrompt) {
+                if (installHeaderBtn) { installHeaderBtn.classList.remove("hidden"); installHeaderBtn.classList.add("flex"); }
+                if (installBannerBtn) { installBannerBtn.classList.remove("hidden"); installBannerBtn.classList.add("flex"); }
+                if (modalInstallBtn) { modalInstallBtn.classList.remove("hidden"); modalInstallBtn.classList.add("flex"); }
+            } else {
+                if (installHeaderBtn) { installHeaderBtn.classList.add("hidden"); installHeaderBtn.classList.remove("flex"); }
+                if (installBannerBtn) { installBannerBtn.classList.add("hidden"); installBannerBtn.classList.remove("flex"); }
+                if (modalInstallBtn) { modalInstallBtn.classList.add("hidden"); modalInstallBtn.classList.remove("flex"); }
+            }
         }
 
         async function triggerPwaInstall() {
-            if (deferredPwaPrompt) {
-                deferredPwaPrompt.prompt();
-                const choiceResult = await deferredPwaPrompt.userChoice;
+            if (deferredPwaInstallPrompt) {
+                deferredPwaInstallPrompt.prompt();
+                const choiceResult = await deferredPwaInstallPrompt.userChoice;
                 if (choiceResult && choiceResult.outcome === "accepted") {
-                    showToast("تم تثبيت «برنامج بغداد» على جهازك بنجاح ✓");
+                    showToast("جاري تثبيت «برنامج بغداد» على جهازك ✓");
                 } else {
-                    showToast("تم إلغاء التثبيت؛ يمكنك التثبيت في أي وقت أو عبر دليل التثبيت", "info");
+                    showToast("يمكنك تثبيت التطبيق لاحقاً من الزر أو قائمة المتصفح", "info");
                 }
-                deferredPwaPrompt = null;
-                updatePwaInstallButtons();
+                deferredPwaInstallPrompt = null;
+                refreshPwaUi();
             } else {
                 openPwaGuideModal();
             }
         }
 
         function openPwaGuideModal() {
-            updatePwaSwStatusText();
-            updatePwaInstallButtons();
-            const m = document.getElementById("pwaGuideModal");
-            m.classList.remove("hidden");
-            refreshIcons(m);
+            const statusEl = document.getElementById("pwaSwStatusText");
+            if (statusEl) {
+                if (!("serviceWorker" in navigator)) {
+                    statusEl.textContent = "التخزين المحلي (LocalStorage) نشط • المتصفح لا يدعم Service Worker";
+                } else if (navigator.serviceWorker.controller) {
+                    statusEl.textContent = "مفعّل ويعمل دون إنترنت (Service Worker نشط)";
+                } else {
+                    statusEl.textContent = "جاهز للتفعيل عند التشغيل عبر خادم ويب (HTTPS / localhost)";
+                }
+            }
+            refreshPwaUi();
+            const modal = document.getElementById("pwaGuideModal");
+            modal.classList.remove("hidden");
+            refreshIcons(modal);
         }
 
         function closePwaGuideModal() {
             document.getElementById("pwaGuideModal").classList.add("hidden");
         }
 
-        function updatePwaSwStatusText() {
-            const el = document.getElementById("pwaSwStatusText");
-            if (!el) return;
-            const hasSw = "serviceWorker" in navigator;
-            const localOk = typeof localStorage !== "undefined";
-            if (hasSw && localOk) {
-                el.textContent = "مفعّل — التخزين المحلي نشط والعمل دون إنترنت جاهز";
-            } else if (localOk) {
-                el.textContent = "التخزين المحلي نشط (Service Worker يتطلب HTTPS أو خادم ويب)";
-            } else {
-                el.textContent = "وضع المتصفح القياسي";
-            }
-        }
+        function setupPwaManifestAndServiceWorker() {
+            const iconSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23059669'/><stop offset='100%' stop-color='%23064e3b'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='url(%23g)'/><circle cx='256' cy='232' r='126' fill='%23fbbf24' fill-opacity='0.18'/><path d='M256 96 L116 180 L116 208 L396 208 L396 180 Z' fill='%23fbbf24'/><rect x='148' y='224' width='34' height='126' rx='8' fill='%23ffffff'/><rect x='239' y='224' width='34' height='126' rx='8' fill='%23ffffff'/><rect x='330' y='224' width='34' height='126' rx='8' fill='%23ffffff'/><rect x='104' y='366' width='304' height='36' rx='12' fill='%23fbbf24'/><text x='256' y='454' text-anchor='middle' font-family='sans-serif' font-size='44' font-weight='bold' fill='%23ffffff'>بغداد</text></svg>`;
+            const iconDataUrl = "data:image/svg+xml," + encodeURIComponent(iconSvg);
 
-        function registerInlineServiceWorker() {
-            if (!("serviceWorker" in navigator)) return;
-            const isSecureContextOrLocal = location.protocol === "https:"
-                || location.hostname === "localhost"
-                || location.hostname === "127.0.0.1";
-            if (!isSecureContextOrLocal) return;
+            const manifestObj = {
+                name: "برنامج بغداد — النظام الإداري والمالي للوفود",
+                short_name: "برنامج بغداد",
+                description: "النظام الإداري والمالي لإدارة الوفود والمنسقين والمحاضرين والتقارير Excel و PDF",
+                start_url: "./",
+                scope: "./",
+                display: "standalone",
+                orientation: "portrait-primary",
+                background_color: "#047857",
+                theme_color: "#047857",
+                dir: "rtl",
+                lang: "ar",
+                icons: [
+                    { src: iconDataUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+                    { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                ]
+            };
 
-            const swCode = `
-                const CACHE_NAME = "baghdad-program-cache-v1";
-                self.addEventListener("install", (event) => {
-                    self.skipWaiting();
-                    event.waitUntil(
-                        caches.open(CACHE_NAME).then((cache) => {
-                            return cache.addAll(["./"]).catch(() => {});
-                        })
-                    );
-                });
-                self.addEventListener("activate", (event) => {
-                    event.waitUntil(
-                        caches.keys().then((keys) => Promise.all(
-                            keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-                        )).then(() => self.clients.claim())
-                    );
-                });
-                self.addEventListener("fetch", (event) => {
-                    if (event.request.method !== "GET") return;
-                    const url = new URL(event.request.url);
-                    if (url.origin !== location.origin) return;
-                    event.respondWith(
-                        caches.match(event.request).then((cached) => {
-                            if (cached) return cached;
-                            return fetch(event.request).then((response) => {
-                                if (response && response.status === 200 && response.type === "basic") {
-                                    const copy = response.clone();
-                                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-                                }
-                                return response;
-                            }).catch(() => cached || new Response("أنت في وضع أوفلاين — البيانات محفوظة محلياً.", {
-                                headers: { "Content-Type": "text/plain; charset=utf-8" }
-                            }));
-                        })
-                    );
-                });
-            `;
             try {
-                const blob = new Blob([swCode], { type: "application/javascript" });
-                const swUrl = URL.createObjectURL(blob);
-                navigator.serviceWorker.register(swUrl).then(() => {
-                    updatePwaSwStatusText();
-                }).catch(() => {
-                    updatePwaSwStatusText();
-                });
-            } catch (e) {
-                updatePwaSwStatusText();
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const linkEl = document.getElementById("pwaManifestLink");
+                if (linkEl) linkEl.href = manifestUrl;
+            } catch (err) {}
+
+            if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+                const swCode = `
+                    const CACHE_NAME = 'baghdad-program-pwa-v1';
+                    self.addEventListener('install', (event) => {
+                        self.skipWaiting();
+                        event.waitUntil(
+                            caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+                        );
+                    });
+                    self.addEventListener('activate', (event) => {
+                        event.waitUntil(
+                            caches.keys().then((keys) => Promise.all(
+                                keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+                            )).then(() => self.clients.claim())
+                        );
+                    });
+                    self.addEventListener('fetch', (event) => {
+                        if (event.request.method !== 'GET') return;
+                        event.respondWith(
+                            caches.match(event.request).then((cached) => {
+                                const networkFetch = fetch(event.request).then((res) => {
+                                    if (res && res.status === 200 && res.type === 'basic') {
+                                        const clone = res.clone();
+                                        caches.open(CACHE_NAME).then((c) => c.put(event.request, clone)).catch(() => {});
+                                    }
+                                    return res;
+                                }).catch(() => cached);
+                                return cached || networkFetch;
+                            })
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: "application/javascript" });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl, { scope: "./" }).catch(() => {});
+                } catch (err) {}
             }
+
+            window.addEventListener("beforeinstallprompt", (e) => {
+                e.preventDefault();
+                deferredPwaInstallPrompt = e;
+                refreshPwaUi();
+            });
+
+            window.addEventListener("appinstalled", () => {
+                deferredPwaInstallPrompt = null;
+                refreshPwaUi();
+                showToast("تم تثبيت «برنامج بغداد» على الشاشة الرئيسية بنجاح ✓");
+            });
+
+            refreshPwaUi();
         }
-
-        window.addEventListener("beforeinstallprompt", (e) => {
-            e.preventDefault();
-            deferredPwaPrompt = e;
-            updatePwaInstallButtons();
-        });
-
-        window.addEventListener("appinstalled", () => {
-            deferredPwaPrompt = null;
-            updatePwaInstallButtons();
-            showToast("تمت إضافة «برنامج بغداد» إلى الشاشة الرئيسية ✓");
-        });
 
         window.addEventListener("online", () => {
-            setSyncStatusIndicator("syncing");
-            showToast("عاد الاتصال بالإنترنت — جارٍ مزامنة البيانات", "info");
+            setSyncStatusIndicator("connected");
+            showToast("عاد الاتصال بالإنترنت ✓");
             if (window.FirebaseCloud?.syncNow) {
                 window.FirebaseCloud.syncNow(appState);
-            } else {
-                setSyncStatusIndicator("connected");
             }
         });
 
         window.addEventListener("offline", () => {
             setSyncStatusIndicator("offline");
-            showToast("انقطع الإنترنت — التعديلات تُحفظ محلياً وتُزامن تلقائياً عند العودة", "warning");
+            showToast("أنت الآن في وضع أوفلاين — يتم الحفظ محلياً تلقائياً", "warning");
         });
 
         /* ==========================================================================
-           12. INITIALIZATION
+           13. INITIALIZATION
            ========================================================================== */
-        document.addEventListener("DOMContentLoaded", () => {
+        (function initApp() {
+            setupPwaManifestAndServiceWorker();
             loadState();
             applyTheme();
-            renderSidebarLists();
-            populateMonthAndYearSelectors();
+            updateRoleBadge();
+            activeCoordinatorId = appState.coordinators[0]?.id || null;
             navigateTo("dashboard");
-            updatePwaInstallButtons();
-            updatePwaSwStatusText();
-            registerInlineServiceWorker();
             refreshIcons();
-        });
+        })();
     </script>
 
-    <!-- Firebase Cloud Auth, User Profile Lookup & Realtime Workspace Sync -->
+    <!-- ==========================================================================
+         14. FIREBASE CLOUD ACCOUNTS (USERNAME / EMAIL / PHONE / PASSWORD RECOVERY) & REALTIME SYNC
+         ========================================================================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.5.1/firebase-app.js";
         import {
             getAuth,
             onAuthStateChanged,
@@ -4425,68 +4552,72 @@
             createUserWithEmailAndPassword,
             sendPasswordResetEmail,
             signOut
-        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        } from "https://www.gstatic.com/firebasejs/11.5.1/firebase-auth.js";
         import {
             getFirestore,
             doc,
-            getDoc,
             setDoc,
+            getDoc,
             collection,
             query,
             where,
             getDocs,
             onSnapshot
-        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        } from "https://www.gstatic.com/firebasejs/11.5.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "",
-            authDomain: "",
-            projectId: "baghdad-program",
-            storageBucket: "",
-            messagingSenderId: "",
-            appId: ""
+            authDomain: "baghdad-program-6c012.firebaseapp.com",
+            projectId: "baghdad-program-6c012",
+            storageBucket: "baghdad-program-6c012.firebasestorage.app",
+            messagingSenderId: "843885026269",
+            appId: "1:843885026269:web:83c7dc11234945ae49e131"
         };
 
-        const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+        const isFirebaseConfigured = Boolean(
+            firebaseConfig.apiKey &&
+            firebaseConfig.projectId &&
+            firebaseConfig.appId
+        );
+
         let auth = null;
         let db = null;
-        let unsubscribeWorkspace = null;
         let currentCloudUser = null;
-        let lastRemoteStamp = "";
+        let unsubscribeDoc = null;
+        let offlineLocalBypass = false;
 
-        const WORKSPACE_DOC_PATH = ["baghdadProgramData", "shared_workspace"];
-        const USERS_COLLECTION_NAME = "baghdadProgramUsers";
-
-        function setAuthMsg(elId, text, isError = true) {
-            const el = document.getElementById(elId);
-            if (!el) return;
-            el.textContent = text;
-            el.classList.remove("hidden", "text-rose-600", "text-emerald-600");
-            el.classList.add(isError ? "text-rose-600" : "text-emerald-600");
+        function normalizePhone(phone) {
+            return String(phone || "").replace(/\s+/g, "").replace(/[^0-9+]/g, "").trim();
         }
 
-        function updateAccountUI(user, profile = null) {
-            const emailEl = document.getElementById("cloudAccountEmail");
-            const phoneEl = document.getElementById("cloudUserPhoneBadge");
-            const btnEl = document.getElementById("cloudAuthActionBtn");
-            if (user) {
-                const displayLabel = profile?.username ? `${profile.username} (${user.email})` : (user.email || "حساب سحابي");
-                if (emailEl) {
-                    emailEl.textContent = displayLabel;
-                    emailEl.title = displayLabel;
-                }
-                if (phoneEl) {
-                    phoneEl.textContent = profile?.phone ? `📱 ${profile.phone}` : "";
-                }
-                if (btnEl) btnEl.textContent = "خروج";
-            } else {
-                if (emailEl) {
-                    emailEl.textContent = "وضع محلي";
-                    emailEl.title = "وضع محلي";
-                }
-                if (phoneEl) phoneEl.textContent = "";
-                if (btnEl) btnEl.textContent = "دخول / حساب";
+        function normalizeUsername(user) {
+            return String(user || "").trim().toLowerCase().replace(/^@+/, "");
+        }
+
+        function friendlyFirebaseError(err, fallbackMsg) {
+            const code = err?.code || "";
+            if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password") {
+                return "بيانات الدخول غير صحيحة (تحقق من اليوزر/الإيميل وكلمة المرور)";
             }
+            if (code === "auth/email-already-in-use") {
+                return "هذا البريد الإلكتروني مسجل مسبقاً، يمكنك تسجيل الدخول مباشرة";
+            }
+            if (code === "auth/weak-password") {
+                return "كلمة المرور ضعيفة، يجب أن تكون 6 أحرف أو أكثر";
+            }
+            if (code === "auth/invalid-email") {
+                return "صيغة البريد الإلكتروني غير صحيحة";
+            }
+            if (code === "auth/operation-not-allowed") {
+                return "تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase Console (فعّله من Authentication -> Sign-in method)";
+            }
+            if (code === "auth/network-request-failed") {
+                return "تعذر الاتصال بالإنترنت؛ تحقق من الشبكة أو اختر الدخول المحلي";
+            }
+            if (code === "permission-denied") {
+                return "صلاحيات قاعدة البيانات Firestore مقيّدة؛ راجع قواعد Firestore في Firebase Console";
+            }
+            return err?.message ? `${fallbackMsg} (${code || err.message})` : fallbackMsg;
         }
 
         window.switchAuthTab = function (tab) {
@@ -4497,77 +4628,107 @@
             const tReg = document.getElementById("authTabRegister");
             const tRec = document.getElementById("authTabRecover");
 
+            const activeCls = "py-2 rounded-lg bg-baghdad-700 text-white transition";
+            const inactiveCls = "py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60 transition";
+
+            tLogin.className = tab === "login" ? activeCls : inactiveCls;
+            tReg.className = tab === "register" ? activeCls : inactiveCls;
+            tRec.className = tab === "recover" ? activeCls : inactiveCls;
+
             loginForm.classList.toggle("hidden", tab !== "login");
             regForm.classList.toggle("hidden", tab !== "register");
             recPanel.classList.toggle("hidden", tab !== "recover");
 
-            const activeCls = "py-2 rounded-lg bg-baghdad-700 text-white transition";
-            const idleCls = "py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60 transition";
-
-            tLogin.className = tab === "login" ? activeCls : idleCls;
-            tReg.className = tab === "register" ? activeCls : idleCls;
-            tRec.className = tab === "recover" ? activeCls : idleCls;
-
-            document.getElementById("loginErrorMsg")?.classList.add("hidden");
-            document.getElementById("registerMsg")?.classList.add("hidden");
-            document.getElementById("recoverResultBox")?.classList.add("hidden");
+            document.getElementById("loginErrorMsg").classList.add("hidden");
+            document.getElementById("registerMsg").classList.add("hidden");
+            document.getElementById("recoverResultBox").classList.add("hidden");
         };
 
-        async function fetchUserProfileByUid(uid) {
-            if (!db || !uid) return null;
-            try {
-                const snap = await getDoc(doc(db, USERS_COLLECTION_NAME, uid));
-                return snap.exists() ? snap.data() : null;
-            } catch (e) {
-                return null;
-            }
+        function showAuthScreen(defaultTab = "login") {
+            const screen = document.getElementById("authLoginScreen");
+            if (!screen) return;
+            window.switchAuthTab(defaultTab);
+            screen.classList.remove("hidden");
+            refreshIcons(screen);
         }
 
-        async function resolveEmailFromIdentifier(rawIdentifier) {
-            const trimmed = String(rawIdentifier || "").trim();
-            if (!trimmed) return "";
-            if (trimmed.includes("@")) return trimmed;
-            if (!db) return trimmed;
+        function hideAuthScreen() {
+            const screen = document.getElementById("authLoginScreen");
+            if (screen) screen.classList.add("hidden");
+        }
 
-            try {
-                const byUserQ = query(collection(db, USERS_COLLECTION_NAME), where("usernameLower", "==", trimmed.toLowerCase()));
-                const byUserSnap = await getDocs(byUserQ);
-                if (!byUserSnap.empty) {
-                    return byUserSnap.docs[0].data().email || "";
-                }
+        window.continueOfflineLocalMode = function () {
+            offlineLocalBypass = true;
+            hideAuthScreen();
+            updateAccountBadge(null);
+            setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
+            showToast("تم الدخول بالوضع المحلي؛ يمكنك تسجيل الدخول أو إنشاء حساب في أي وقت", "info");
+        };
 
-                const byPhoneQ = query(collection(db, USERS_COLLECTION_NAME), where("phone", "==", trimmed));
-                const byPhoneSnap = await getDocs(byPhoneQ);
-                if (!byPhoneSnap.empty) {
-                    return byPhoneSnap.docs[0].data().email || "";
+        async function resolveEmailFromIdentifier(identifier) {
+            const raw = String(identifier || "").trim();
+            if (!raw) return "";
+            if (raw.includes("@")) return raw.toLowerCase();
+
+            const uname = normalizeUsername(raw);
+            if (!db) return "";
+
+            const unameDoc = await getDoc(doc(db, "usernames", uname));
+            if (unameDoc.exists() && unameDoc.data()?.email) {
+                return String(unameDoc.data().email).trim().toLowerCase();
+            }
+
+            const qByUser = query(collection(db, "users"), where("usernameLower", "==", uname));
+            const snapUser = await getDocs(qByUser);
+            if (!snapUser.empty) {
+                return String(snapUser.docs[0].data()?.email || "").trim().toLowerCase();
+            }
+
+            const phoneNorm = normalizePhone(raw);
+            if (phoneNorm) {
+                const qByPhone = query(collection(db, "users"), where("phone", "==", phoneNorm));
+                const snapPhone = await getDocs(qByPhone);
+                if (!snapPhone.empty) {
+                    return String(snapPhone.docs[0].data()?.email || "").trim().toLowerCase();
                 }
-            } catch (e) {}
-            return trimmed;
+            }
+            return "";
         }
 
         window.handleCloudSignIn = async function (e) {
             e.preventDefault();
-            if (!auth) return;
+            const errEl = document.getElementById("loginErrorMsg");
+            const btn = document.getElementById("loginSubmitBtn");
+            errEl.classList.add("hidden");
+
+            if (!isFirebaseConfigured || !auth) {
+                errEl.textContent = "إعدادات Firebase غير مكتملة؛ يمكنك استخدام الدخول المحلي.";
+                errEl.classList.remove("hidden");
+                return;
+            }
+
             const identifier = document.getElementById("loginIdentifierInput").value.trim();
             const password = document.getElementById("loginPasswordInput").value;
-            const btn = document.getElementById("loginSubmitBtn");
             btn.disabled = true;
-            btn.textContent = "جاري التحقق والدخول...";
+            btn.textContent = "جارٍ التحقق والدخول...";
             setSyncStatusIndicator("syncing");
+
             try {
-                const email = await resolveEmailFromIdentifier(identifier);
-                if (!email || !email.includes("@")) {
-                    setAuthMsg("loginErrorMsg", "لم يتم العثور على حساب بهذا اليوزر أو الرقم؛ تأكد أو استخدم البريد الإلكتروني");
-                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
-                    return;
+                let emailToSignIn = identifier;
+                if (!identifier.includes("@")) {
+                    const resolved = await resolveEmailFromIdentifier(identifier);
+                    if (!resolved) {
+                        throw new Error("لم يتم العثور على حساب مرتبط باسم المستخدم أو الرقم المدخل");
+                    }
+                    emailToSignIn = resolved;
                 }
-                const cred = await signInWithEmailAndPassword(auth, email, password);
-                const profile = await fetchUserProfileByUid(cred.user.uid);
-                updateAccountUI(cred.user, profile);
-                document.getElementById("authLoginScreen").classList.add("hidden");
-                showToast("تم تسجيل الدخول ومزامنة البيانات بنجاح ✓");
+                await signInWithEmailAndPassword(auth, emailToSignIn, password);
+                offlineLocalBypass = false;
+                hideAuthScreen();
+                showToast("تم تسجيل الدخول ومزامنة بياناتك بنجاح ✓");
             } catch (err) {
-                setAuthMsg("loginErrorMsg", "بيانات الدخول غير صحيحة أو الحساب غير موجود");
+                errEl.textContent = friendlyFirebaseError(err, "فشل تسجيل الدخول");
+                errEl.classList.remove("hidden");
                 setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
             } finally {
                 btn.disabled = false;
@@ -4577,45 +4738,72 @@
 
         window.handleCloudRegister = async function (e) {
             e.preventDefault();
-            if (!auth || !db) return;
-            const username = document.getElementById("regUsernameInput").value.trim();
-            const email = document.getElementById("regEmailInput").value.trim().toLowerCase();
-            const phone = document.getElementById("regPhoneInput").value.trim();
-            const password = document.getElementById("regPasswordInput").value;
+            const msgEl = document.getElementById("registerMsg");
             const btn = document.getElementById("registerSubmitBtn");
+            msgEl.classList.add("hidden");
 
-            if (!username || !email || !phone) {
-                setAuthMsg("registerMsg", "يرجى إدخال اسم المستخدم والإيميل ورقم الموبايل");
+            if (!isFirebaseConfigured || !auth || !db) {
+                msgEl.className = "text-xs text-rose-600 font-bold";
+                msgEl.textContent = "إعدادات Firebase غير مكتملة؛ راجع إعدادات المشروع.";
+                msgEl.classList.remove("hidden");
+                return;
+            }
+
+            const usernameRaw = document.getElementById("regUsernameInput").value.trim();
+            const usernameLower = normalizeUsername(usernameRaw);
+            const email = document.getElementById("regEmailInput").value.trim().toLowerCase();
+            const phone = normalizePhone(document.getElementById("regPhoneInput").value);
+            const password = document.getElementById("regPasswordInput").value;
+
+            if (!usernameLower || usernameLower.length < 3) {
+                msgEl.className = "text-xs text-rose-600 font-bold";
+                msgEl.textContent = "اسم المستخدم يجب أن يكون 3 أحرف على الأقل";
+                msgEl.classList.remove("hidden");
                 return;
             }
 
             btn.disabled = true;
-            btn.textContent = "جاري إنشاء الحساب...";
+            btn.textContent = "جارٍ إنشاء الحساب...";
+            setSyncStatusIndicator("syncing");
+
             try {
-                const existsUser = await getDocs(query(collection(db, USERS_COLLECTION_NAME), where("usernameLower", "==", username.toLowerCase())));
-                if (!existsUser.empty) {
-                    setAuthMsg("registerMsg", "اسم المستخدم (اليوزر) مستخدم مسبقاً، اختر يوزراً آخر");
-                    return;
+                const existingUname = await getDoc(doc(db, "usernames", usernameLower));
+                if (existingUname.exists()) {
+                    throw new Error("اسم المستخدم (اليوزر) محجوز مسبقاً، اختر اسماً آخر");
                 }
 
                 const cred = await createUserWithEmailAndPassword(auth, email, password);
-                const profileData = {
-                    uid: cred.user.uid,
-                    username,
-                    usernameLower: username.toLowerCase(),
+                const uid = cred.user.uid;
+
+                await setDoc(doc(db, "users", uid), {
+                    uid,
+                    username: usernameRaw,
+                    usernameLower,
                     email,
                     phone,
                     createdAt: new Date().toISOString()
-                };
-                await setDoc(doc(db, USERS_COLLECTION_NAME, cred.user.uid), profileData);
-                updateAccountUI(cred.user, profileData);
-                document.getElementById("authLoginScreen").classList.add("hidden");
-                showToast("تم إنشاء الحساب وربط اليوزر والموبايل بنجاح ✓");
+                });
+
+                await setDoc(doc(db, "usernames", usernameLower), {
+                    uid,
+                    email,
+                    phone,
+                    username: usernameRaw
+                });
+
+                await setDoc(doc(db, "baghdad_workspaces", uid), {
+                    state: appState,
+                    updatedAt: new Date().toISOString()
+                });
+
+                offlineLocalBypass = false;
+                hideAuthScreen();
+                showToast(`تم إنشاء حسابك (${usernameRaw}) وربطه بنجاح ✓`);
             } catch (err) {
-                const msg = err.code === "auth/email-already-in-use"
-                    ? "هذا البريد الإلكتروني مسجل مسبقاً"
-                    : "تعذر إنشاء الحساب؛ تحقق من صحة الإيميل وكلمة المرور";
-                setAuthMsg("registerMsg", msg);
+                msgEl.className = "text-xs text-rose-600 font-bold";
+                msgEl.textContent = friendlyFirebaseError(err, "تعذر إنشاء الحساب");
+                msgEl.classList.remove("hidden");
+                setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
             } finally {
                 btn.disabled = false;
                 btn.textContent = "إنشاء الحساب وربط اليوزر والموبايل";
@@ -4624,20 +4812,28 @@
 
         window.handleForgotPassword = async function (e) {
             e.preventDefault();
-            if (!auth) return;
-            const email = document.getElementById("recoverResetEmailInput").value.trim();
-            const btn = document.getElementById("recoverResetBtn");
             const box = document.getElementById("recoverResultBox");
+            const btn = document.getElementById("recoverResetBtn");
+            const email = document.getElementById("recoverResetEmailInput").value.trim().toLowerCase();
+
+            if (!isFirebaseConfigured || !auth) {
+                box.className = "p-3 rounded-xl text-xs font-bold border border-rose-300 bg-rose-50 text-rose-700";
+                box.textContent = "خدمة الاستعادة السحابية تتطلب اتصال Firebase.";
+                box.classList.remove("hidden");
+                return;
+            }
+
             btn.disabled = true;
-            btn.textContent = "جاري الإرسال...";
+            btn.textContent = "جارٍ الإرسال...";
             try {
                 await sendPasswordResetEmail(auth, email);
-                box.className = "p-3 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800";
-                box.textContent = `تم إرسال رابط إعادة تعيين كلمة السر إلى (${email}). تفقد صندوق الوارد أو الرسائل غير المرغوب فيها.`;
+                box.className = "p-3 rounded-xl text-xs font-bold border border-emerald-300 bg-emerald-50 text-emerald-800";
+                box.textContent = `تم إرسال رابط إعادة تعيين كلمة السر إلى (${email}). تفقد صندوق الوارد أو الرسائل غير المرغوب فيها (Spam).`;
                 box.classList.remove("hidden");
+                showToast("تم إرسال رابط استعادة كلمة السر ✓");
             } catch (err) {
-                box.className = "p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800";
-                box.textContent = "تعذر إرسال الرابط؛ تأكد من كتابة البريد الإلكتروني المسجل بشكل صحيح.";
+                box.className = "p-3 rounded-xl text-xs font-bold border border-rose-300 bg-rose-50 text-rose-700";
+                box.textContent = friendlyFirebaseError(err, "تعذر إرسال رابط الاستعادة");
                 box.classList.remove("hidden");
             } finally {
                 btn.disabled = false;
@@ -4647,147 +4843,221 @@
 
         window.handleLookupEmailOrUser = async function (e) {
             e.preventDefault();
-            const queryVal = document.getElementById("recoverLookupInput").value.trim();
             const box = document.getElementById("recoverResultBox");
-            if (!db || !queryVal) return;
+            const raw = document.getElementById("recoverLookupInput").value.trim();
+
+            if (!isFirebaseConfigured || !db) {
+                box.className = "p-3 rounded-xl text-xs font-bold border border-rose-300 bg-rose-50 text-rose-700";
+                box.textContent = "قاعدة البيانات غير متاحة حالياً.";
+                box.classList.remove("hidden");
+                return;
+            }
+
             try {
-                let snap = await getDocs(query(collection(db, USERS_COLLECTION_NAME), where("phone", "==", queryVal)));
-                if (snap.empty) {
-                    snap = await getDocs(query(collection(db, USERS_COLLECTION_NAME), where("usernameLower", "==", queryVal.toLowerCase())));
+                const uname = normalizeUsername(raw);
+                const phoneNorm = normalizePhone(raw);
+                let foundData = null;
+
+                const uSnap = await getDoc(doc(db, "usernames", uname));
+                if (uSnap.exists()) {
+                    foundData = uSnap.data();
                 }
-                if (snap.empty) {
-                    box.className = "p-3 rounded-xl text-xs font-bold border bg-amber-50 border-amber-200 text-amber-800";
+
+                if (!foundData) {
+                    const qU = query(collection(db, "users"), where("usernameLower", "==", uname));
+                    const sU = await getDocs(qU);
+                    if (!sU.empty) foundData = sU.docs[0].data();
+                }
+
+                if (!foundData && phoneNorm) {
+                    const qP = query(collection(db, "users"), where("phone", "==", phoneNorm));
+                    const sP = await getDocs(qP);
+                    if (!sP.empty) foundData = sP.docs[0].data();
+                }
+
+                if (foundData) {
+                    box.className = "p-3 rounded-xl text-xs font-bold border border-baghdad-300 bg-baghdad-50 text-baghdad-900 space-y-1";
+                    box.innerHTML = `
+                        <div>تم العثور على الحساب:</div>
+                        <div>• اسم المستخدم (اليوزر): <span class="underline">${escapeHtml(foundData.username || uname)}</span></div>
+                        <div>• البريد الإلكتروني: <span dir="ltr">${escapeHtml(foundData.email || "-")}</span></div>
+                        <div>• رقم الموبايل: <span dir="ltr">${escapeHtml(foundData.phone || "-")}</span></div>
+                    `;
+                    box.classList.remove("hidden");
+                } else {
+                    box.className = "p-3 rounded-xl text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800";
                     box.textContent = "لم يتم العثور على حساب مطابق لرقم الموبايل أو اسم المستخدم المدخل.";
                     box.classList.remove("hidden");
-                    return;
                 }
-                const data = snap.docs[0].data();
-                box.className = "p-3 rounded-xl text-xs font-bold border bg-baghdad-50 border-baghdad-200 text-baghdad-900 space-y-1";
-                box.innerHTML = `
-                    <div>بيانات الحساب المرتبطة:</div>
-                    <div>اسم المستخدم (اليوزر): <span class="underline">${escapeHtml(data.username || "-")}</span></div>
-                    <div>البريد الإلكتروني: <span class="underline">${escapeHtml(data.email || "-")}</span></div>
-                    <div>رقم الموبايل: <span>${escapeHtml(data.phone || "-")}</span></div>
-                `;
-                box.classList.remove("hidden");
             } catch (err) {
-                box.className = "p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800";
-                box.textContent = "حدث خطأ أثناء البحث عن بيانات الحساب.";
+                box.className = "p-3 rounded-xl text-xs font-bold border border-rose-300 bg-rose-50 text-rose-700";
+                box.textContent = friendlyFirebaseError(err, "حدث خطأ أثناء البحث");
                 box.classList.remove("hidden");
             }
-        };
-
-        window.continueOfflineLocalMode = function () {
-            document.getElementById("authLoginScreen").classList.add("hidden");
-            updateAccountUI(null);
-            setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
-            showToast("تم الدخول بالوضع المحلي؛ يمكنك تسجيل الدخول لاحقاً للمزامنة السحابية", "info");
         };
 
         window.handleCloudSignOutOrLogin = async function () {
             if (currentCloudUser && auth) {
+                if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
                 await signOut(auth);
+                currentCloudUser = null;
+                updateAccountBadge(null);
+                showAuthScreen("login");
                 showToast("تم تسجيل الخروج من الحساب السحابي", "info");
             } else {
-                switchAuthTab("login");
-                document.getElementById("authLoginScreen").classList.remove("hidden");
+                showAuthScreen("login");
             }
         };
 
-        async function pushStateToFirestore(stateObj, showConfirmation = false) {
-            if (!db || !currentCloudUser) {
-                setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
-                if (showConfirmation) showToast("تم حفظ البيانات محلياً بنجاح ✓");
-                return;
-            }
-            if (!navigator.onLine) {
-                setSyncStatusIndicator("offline");
-                if (showConfirmation) showToast("تم الحفظ محلياً؛ ستتم المزامنة تلقائياً عند عودة الإنترنت", "warning");
-                return;
-            }
-            setSyncStatusIndicator("syncing");
-            try {
-                const stamp = String(Date.now());
-                lastRemoteStamp = stamp;
-                const ref = doc(db, WORKSPACE_DOC_PATH[0], WORKSPACE_DOC_PATH[1]);
-                await setDoc(ref, {
-                    payload: JSON.stringify(stateObj),
-                    updatedAt: stamp,
-                    updatedByUid: currentCloudUser.uid
-                }, { merge: true });
-                setSyncStatusIndicator("connected");
-                if (showConfirmation) showToast("تمت مزامنة البيانات مع السحابة بنجاح ✓");
-            } catch (e) {
-                setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
-                if (showConfirmation) showToast("تعذر إرسال المزامنة السحابية حالياً؛ البيانات محفوظة محلياً", "warning");
+        async function updateAccountBadge(user) {
+            const emailEl = document.getElementById("cloudAccountEmail");
+            const phoneEl = document.getElementById("cloudUserPhoneBadge");
+            const btnEl = document.getElementById("cloudAuthActionBtn");
+            if (!emailEl || !btnEl) return;
+
+            if (user) {
+                let displayLabel = user.email || "حساب سحابي";
+                let phoneLabel = "";
+                if (db) {
+                    try {
+                        const profSnap = await getDoc(doc(db, "users", user.uid));
+                        if (profSnap.exists()) {
+                            const p = profSnap.data();
+                            if (p.username) displayLabel = `@${p.username}`;
+                            if (p.phone) phoneLabel = p.phone;
+                        }
+                    } catch (e) {}
+                }
+                emailEl.textContent = displayLabel;
+                emailEl.title = user.email || displayLabel;
+                if (phoneEl) phoneEl.textContent = phoneLabel;
+                btnEl.textContent = "خروج";
+            } else {
+                emailEl.textContent = "وضع محلي";
+                emailEl.title = "غير مسجل بحساب سحابي";
+                if (phoneEl) phoneEl.textContent = "";
+                btnEl.textContent = "دخول / حساب";
             }
         }
 
-        function startWorkspaceListener() {
-            if (!db || !currentCloudUser) return;
-            if (unsubscribeWorkspace) unsubscribeWorkspace();
-            const ref = doc(db, WORKSPACE_DOC_PATH[0], WORKSPACE_DOC_PATH[1]);
-            unsubscribeWorkspace = onSnapshot(ref, (snap) => {
-                if (!snap.exists()) {
-                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
-                    return;
+        function attachRealtimeSync(user) {
+            if (!db || !user) return;
+            if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
+
+            const docRef = doc(db, "baghdad_workspaces", user.uid);
+            setSyncStatusIndicator("syncing");
+
+            unsubscribeDoc = onSnapshot(docRef, (snap) => {
+                if (snap.exists()) {
+                    const remoteData = snap.data();
+                    if (remoteData && remoteData.state) {
+                        suppressRemoteSync = true;
+                        const hydrated = hydrateAppState(remoteData.state);
+                        suppressRemoteSync = false;
+                        if (hydrated) {
+                            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+                            applyTheme();
+                            updateRoleBadge();
+                            renderSidebarLists();
+                            refreshCurrentVisibleView();
+                        }
+                    }
+                } else {
+                    setDoc(docRef, {
+                        state: appState,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true }).catch(() => {});
                 }
-                const data = snap.data();
-                if (!data?.payload || data.updatedAt === lastRemoteStamp) {
-                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
-                    return;
-                }
-                try {
-                    const remoteState = JSON.parse(data.payload);
-                    lastRemoteStamp = data.updatedAt || "";
-                    suppressRemoteSync = true;
-                    hydrateAppState(remoteState);
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                    applyTheme();
-                    renderSidebarLists();
-                    refreshCurrentVisibleView();
-                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
-                } catch (e) {
-                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
-                } finally {
-                    suppressRemoteSync = false;
-                }
-            }, () => {
+                setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
+            }, (err) => {
+                console.warn("Firestore snapshot error:", err);
                 setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
             });
         }
 
         window.FirebaseCloud = {
-            pushState: (stateObj) => pushStateToFirestore(stateObj, false),
-            syncNow: async (stateObj) => {
-                await pushStateToFirestore(stateObj, true);
-                refreshCurrentVisibleView();
+            pushState: async function (stateObj) {
+                if (!db || !currentCloudUser) {
+                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
+                    return;
+                }
+                try {
+                    setSyncStatusIndicator("syncing");
+                    await setDoc(doc(db, "baghdad_workspaces", currentCloudUser.uid), {
+                        state: stateObj,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
+                } catch (err) {
+                    console.warn("Firestore push error:", err);
+                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
+                }
+            },
+            syncNow: async function (stateObj) {
+                if (!db || !currentCloudUser) {
+                    setTimeout(() => {
+                        setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
+                        refreshCurrentVisibleView();
+                        showToast("تم التحديث والمزامنة ✓");
+                    }, 300);
+                    return;
+                }
+                try {
+                    setSyncStatusIndicator("syncing");
+                    const docRef = doc(db, "baghdad_workspaces", currentCloudUser.uid);
+                    const snap = await getDoc(docRef);
+                    if (snap.exists() && snap.data()?.state) {
+                        const remoteTime = snap.data()?.updatedAt || "";
+                        const localTime = stateObj?.settings?.lastSyncAt || "";
+                        if (remoteTime && (!localTime || remoteTime > localTime)) {
+                            suppressRemoteSync = true;
+                            hydrateAppState(snap.data().state);
+                            suppressRemoteSync = false;
+                            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+                        }
+                    }
+                    stateObj.settings = stateObj.settings || {};
+                    stateObj.settings.lastSyncAt = new Date().toISOString();
+                    await setDoc(docRef, {
+                        state: stateObj,
+                        updatedAt: stateObj.settings.lastSyncAt
+                    }, { merge: true });
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+                    applyTheme();
+                    updateRoleBadge();
+                    renderSidebarLists();
+                    refreshCurrentVisibleView();
+                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
+                    showToast("تمت المزامنة الفورية مع السحابة بنجاح ✓");
+                } catch (err) {
+                    setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
+                    showToast(friendlyFirebaseError(err, "تعذرت المزامنة السحابية؛ تم الحفظ محلياً"), "warning");
+                }
             }
         };
 
         if (isFirebaseConfigured) {
-            const app = initializeApp(firebaseConfig);
-            auth = getAuth(app);
-            db = getFirestore(app);
+            const firebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+            auth = getAuth(firebaseApp);
+            db = getFirestore(firebaseApp);
 
             onAuthStateChanged(auth, async (user) => {
                 currentCloudUser = user;
+                await updateAccountBadge(user);
                 if (user) {
-                    const profile = await fetchUserProfileByUid(user.uid);
-                    updateAccountUI(user, profile);
-                    document.getElementById("authLoginScreen").classList.add("hidden");
-                    startWorkspaceListener();
+                    offlineLocalBypass = false;
+                    hideAuthScreen();
+                    attachRealtimeSync(user);
                 } else {
-                    if (unsubscribeWorkspace) {
-                        unsubscribeWorkspace();
-                        unsubscribeWorkspace = null;
-                    }
-                    updateAccountUI(null);
+                    if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
                     setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
+                    if (!offlineLocalBypass) {
+                        showAuthScreen("login");
+                    }
                 }
             });
         } else {
-            updateAccountUI(null);
+            updateAccountBadge(null);
             setSyncStatusIndicator(navigator.onLine ? "connected" : "offline");
         }
     </script>
