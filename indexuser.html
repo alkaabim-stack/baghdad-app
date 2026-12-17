@@ -63,7 +63,7 @@
             نظام الحسابات والخصوصية
           </h1>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            ملف مستقل <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">indexuser.html</code> مرتبط بـ <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">index.html</code>
+            تطبيق واحد متكامل <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">indexuser.html</code> مرتبط بـ <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">index.html</code>
           </p>
         </div>
       </div>
@@ -75,12 +75,12 @@
           وضع الضيف / غير مسجل
         </span>
 
-        <!-- رابط العودة إلى الصفحة الرئيسية index.html بدون تعديل كودها -->
-        <a href="index.html"
-           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm">
-          <span>الانتقال إلى index.html</span>
-          <span aria-hidden="true">↗</span>
-        </a>
+        <!-- زر فتح/إظهار التطبيق المدمج index.html داخل نفس الصفحة -->
+        <button type="button" onclick="openEmbeddedIndexApp()"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm">
+          <span>تشغيل index.html المدمج</span>
+          <span aria-hidden="true">▾</span>
+        </button>
 
         <!-- زر تبديل الوضع الليلي/النهاري -->
         <button type="button" id="theme-toggle-btn" onclick="toggleTheme()"
@@ -142,19 +142,56 @@
             استخدام التطبيق بحرية كضيف محلي على هذا الجهاز فقط
           </h2>
           <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-            يمكنك متابعة استخدام التطبيق مباشرة عبر <code class="font-bold text-indigo-600 dark:text-indigo-400">index.html</code> أو إدارة مسوداتك المحلية هنا دون إنشاء حساب. بيانات الضيف تبقى على هذا الجهاز فقط، ولا تُدمج تلقائياً مع أي حساب مسجل إلا بطلب صريح منك وتأكيدك.
+            يمكنك متابعة استخدام التطبيق المدمج <code class="font-bold text-indigo-600 dark:text-indigo-400">index.html</code> مباشرة داخل نفس الصفحة أو إدارة مسوداتك المحلية هنا دون إنشاء حساب. بيانات الضيف تبقى على هذا الجهاز فقط، ولا تُدمج تلقائياً مع أي حساب مسجل إلا بطلب صريح منك وتأكيدك.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-          <a href="index.html"
-             class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 transition">
+          <button type="button" onclick="openGuestEmbeddedApp()"
+                  class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 transition">
             الدخول لـ index.html كضيف
-          </a>
+          </button>
           <button type="button" onclick="openGuestWorkspace()"
                   class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
             إدارة بيانات الضيف المحلية
           </button>
         </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- التطبيق المدمج index.html داخل نفس الصفحة (ربط مباشر كشغل واحد)     -->
+    <!-- ===================================================================== -->
+    <section id="embedded-index-section" class="hidden fade-in bg-white dark:bg-slate-900 rounded-3xl border-2 border-indigo-500/40 dark:border-indigo-500/30 p-4 sm:p-6 shadow-md space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
+            تطبيق واحد مترابط
+          </span>
+          <h2 id="embedded-app-heading" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-1.5">
+            واجهة التطبيق المدمجة (index.html)
+          </h2>
+          <p id="embedded-app-context" class="text-xs text-slate-500 dark:text-slate-400">
+            مرتبطة بالجلسة الحالية ومعرّف الخصوصية النشط.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="reloadEmbeddedIndexApp()"
+                  class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition">
+            تحديث الإطار
+          </button>
+          <button type="button" onclick="closeEmbeddedIndexApp()"
+                  class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold transition">
+            إخفاء الإطار
+          </button>
+        </div>
+      </div>
+
+      <div class="w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950">
+        <iframe id="appFrame"
+                src="index.html"
+                title="التطبيق الرئيسي index.html"
+                onload="postCurrentSessionToFrame()"
+                class="w-full min-h-[75vh] sm:min-h-[82vh] border-0 block"></iframe>
       </div>
     </section>
 
@@ -673,7 +710,7 @@
   </main>
 
   <footer class="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-    ملف <code class="font-bold">indexuser.html</code> مستقل بالكامل — الصفحة الرئيسية <code class="font-bold">index.html</code> تبقى كما هي دون تعديل.
+    تطبيق متكامل <code class="font-bold">indexuser.html</code> و<code class="font-bold">index.html</code> يعملان كمنظومة واحدة دون الخروج من البوابة.
   </footer>
 
   <!-- ======================================================================= -->
@@ -683,12 +720,13 @@
     /**
      * مفاتيح التخزين المنفصلة:
      * - حسابات المستخدمين المسجلين وسجلاتهم المرتبطة بـ userId
-     * - جلسة المستخدم النشط الحالية
+     * - جلسة المستخدم النشط الحالية (حساب مسجل أو ضيف محلي)
      * - بيانات الضيف المحلية المعزولة تماماً عن الحسابات المسجلة
      */
     const STORAGE_KEYS = {
       USERS: 'portal_v1_registered_users',
       SESSION: 'portal_v1_active_session',
+      SHARED_BRIDGE_SESSION: 'active_session',
       PENDING_VERIFY: 'portal_v1_pending_verify_uid',
       USER_RECORDS: 'portal_v1_account_records_by_uid',
       GUEST_RECORDS: 'portal_v1_guest_local_records',
@@ -814,12 +852,84 @@
       return readJsonStorage(STORAGE_KEYS.SESSION, null);
     }
 
+    function buildBridgePayload() {
+      const session = getActiveSession();
+      if (session && session.userId) {
+        return {
+          mode: 'account',
+          userId: session.userId,
+          username: session.username,
+          updatedAt: new Date().toISOString()
+        };
+      }
+      return {
+        mode: 'guest',
+        userId: 'guest_local_device',
+        username: 'ضيف محلي',
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function postCurrentSessionToFrame() {
+      const payload = buildBridgePayload();
+      writeJsonStorage(STORAGE_KEYS.SHARED_BRIDGE_SESSION, payload);
+
+      const frame = document.getElementById('appFrame');
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.postMessage({
+          type: 'SESSION_UPDATED',
+          session: payload
+        }, '*');
+      }
+
+      const headingEl = document.getElementById('embedded-app-heading');
+      const contextEl = document.getElementById('embedded-app-context');
+      if (headingEl && contextEl) {
+        headingEl.textContent = 'واجهة التطبيق المدمجة (index.html)';
+        contextEl.textContent = payload.mode === 'account'
+          ? `متصل بالحساب: ${payload.username} (${payload.userId}) — البيانات معزولة ومرتبطة بالحساب.`
+          : 'متصل كضيف محلي على هذا الجهاز فقط — البيانات مستقلة ولا تُدمج تلقائياً.';
+      }
+    }
+
+    function openEmbeddedIndexApp() {
+      const sec = document.getElementById('embedded-index-section');
+      const frame = document.getElementById('appFrame');
+      if (sec) {
+        sec.classList.remove('hidden');
+        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (frame && (!frame.getAttribute('src') || frame.getAttribute('src') === '')) {
+        frame.setAttribute('src', 'index.html');
+      }
+      postCurrentSessionToFrame();
+    }
+
+    function openGuestEmbeddedApp() {
+      setActiveSession(null);
+      openEmbeddedIndexApp();
+      showAlert('تم فتح index.html المدمج في وضع الضيف المحلي على هذا الجهاز فقط.', 'info');
+    }
+
+    function closeEmbeddedIndexApp() {
+      const sec = document.getElementById('embedded-index-section');
+      if (sec) sec.classList.add('hidden');
+    }
+
+    function reloadEmbeddedIndexApp() {
+      const frame = document.getElementById('appFrame');
+      if (frame) {
+        frame.src = 'index.html';
+      }
+    }
+
     function setActiveSession(sessionObj) {
       if (!sessionObj) {
         localStorage.removeItem(STORAGE_KEYS.SESSION);
       } else {
         writeJsonStorage(STORAGE_KEYS.SESSION, sessionObj);
       }
+      postCurrentSessionToFrame();
       refreshSessionUI();
     }
 
@@ -1154,7 +1264,8 @@
         });
 
         document.getElementById('login-form').reset();
-        showAlert(`مرحباً بك مجدداً يا ${matchedUser.username}! تم فتح مساحتك الخاصة.`, 'success');
+        openEmbeddedIndexApp();
+        showAlert(`مرحباً بك مجدداً يا ${matchedUser.username}! تم ربط التطبيق بحسابك وفتحه داخل نفس الصفحة.`, 'success');
         switchView('workspace');
       } catch (err) {
         console.error('Login error:', err);
@@ -1453,7 +1564,6 @@
         return;
       }
 
-      // تعديل فوري عبر تعبئة النموذج أو تحديث النص المحدد
       const titleInput = document.getElementById('rec-title');
       const contentInput = document.getElementById('rec-content');
       const typeInput = document.getElementById('rec-type');
@@ -1538,7 +1648,6 @@
       }));
 
       saveUserRecords(session.userId, [...mergedCopies, ...existingAccountRecords]);
-      // تفريغ سجلات الضيف بعد موافقة المستخدم الصريحة على الدمج
       saveGuestRecords([]);
 
       document.getElementById('merge-confirm-box').classList.add('hidden');
@@ -1552,6 +1661,7 @@
      * ----------------------------------------------------------------------- */
     window.addEventListener('storage', function (event) {
       if (event.key === STORAGE_KEYS.USER_RECORDS || event.key === STORAGE_KEYS.SESSION) {
+        postCurrentSessionToFrame();
         refreshSessionUI();
         if (runtimeState.currentView === 'workspace') {
           refreshWorkspaceView();
@@ -1591,6 +1701,7 @@
     window.addEventListener('DOMContentLoaded', function () {
       initTheme();
       evaluatePasswordRules();
+      postCurrentSessionToFrame();
       refreshSessionUI();
       switchView('login');
     });
