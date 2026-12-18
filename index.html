@@ -1,6 +1,4 @@
-import os
-
-html_code = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
@@ -53,11 +51,6 @@ html_code = r'''<!DOCTYPE html>
         body {
             font-family: 'Tajawal', 'Cairo', sans-serif;
             overflow-x: hidden;
-        }
-        svg.lucide {
-            background: transparent !important;
-            fill: none;
-            stroke: currentColor;
         }
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -3612,20 +3605,23 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
 
             if (id) {
                 const idx = appState.delegations.findIndex(x => x.id === id);
-                const old = appState.delegations[idx];
-                const diffMsg = old.amount !== payload.amount
-                    ? ` (تغيير المبلغ من ${formatCurrency(old.amount)} إلى ${formatCurrency(payload.amount)})`
-                    : "";
-                appState.delegations[idx] = { ...old, ...payload };
-                addAuditLog("تعديل سجل وفد", `تم تعديل وفد "${payload.leader}" (${payload.days} أيام، حضور الجلسات: ${attendanceCountVal})${diffMsg}`);
+                const oldItem = appState.delegations[idx];
+                const oldAmt = Number(oldItem.amount || 0);
+                appState.delegations[idx] = { ...oldItem, ...payload };
+
+                let auditMsg = `تعديل سجل الوفد "${payload.leader}" (${formatPeriodRange(payload.date, payload.days)})`;
+                if (oldAmt !== payload.amount) {
+                    auditMsg += ` — تغيير المبلغ من ${formatCurrency(oldAmt)} إلى ${formatCurrency(payload.amount)}`;
+                }
+                addAuditLog("تعديل وفد", auditMsg);
                 saveState();
-                showToast("تم تحديث سجل الوفد بنجاح");
+                showToast("تم تحديث بيانات الوفد بنجاح");
             } else {
-                const newRec = { id: "d" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), ...payload };
-                appState.delegations.unshift(newRec);
-                addAuditLog("إضافة وفد جديد", `إضافة وفد "${payload.leader}" (${payload.days} أيام، حضور الجلسات: ${attendanceCountVal}) بمبلغ ${formatCurrency(payload.amount)}`);
+                const newItem = { id: "d" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), ...payload };
+                appState.delegations.push(newItem);
+                addAuditLog("إضافة وفد", `إضافة وفد "${payload.leader}" (${daysVal} أيام: ${formatPeriodRange(payload.date, daysVal)}) للمنسق ${getCoordinatorName(payload.coordinatorId)} بمبلغ ${formatCurrency(payload.amount)}`);
                 saveState();
-                showToast("تم حفظ الوفد الجديد بنجاح");
+                showToast("تمت إضافة الوفد بنجاح");
             }
 
             closeDelegationModal();
@@ -3633,247 +3629,122 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
         }
 
         function duplicateDelegation(id) {
-            if (!canEdit()) return showToast("صلاحيتك للاطلاع فقط", "error");
-            const d = appState.delegations.find(x => x.id === id);
-            if (!d) return;
-            openDelegationModal(null, d.coordinatorId);
-            const today = getTodayISO();
-            document.getElementById("delDate").value = today;
-            document.getElementById("delDays").value = Number(d.days || 1);
-            document.getElementById("delLeader").value = d.leader;
-            document.getElementById("delAssistant").value = d.assistant || "";
-            document.getElementById("delProvince").value = d.province;
-            document.getElementById("delArea").value = d.area || "";
-            document.getElementById("delCount").value = d.count;
-            document.getElementById("delRating").value = d.rating || appState.lists.ratings[0];
-            document.getElementById("delType").value = d.type || "";
-            document.getElementById("delProgram").value = d.program || appState.lists.programs[0];
-            document.getElementById("delNotes").value = d.notes || "";
-            const lecContainer = document.getElementById("lecturersInputsContainer");
-            lecContainer.innerHTML = "";
-            const normLec = normalizeLecturers(d.lecturers);
-            if (normLec.length > 0) normLec.forEach(item => addLecturerInputRow(item.name, item.attendance));
-            else addLecturerInputRow("", 0);
-            updateAutoDayAndEndDate();
-            showToast("تم نسخ بيانات الوفد لليوم، عدّل ما تحتاجه ثم احفظ");
+            if (!canEdit()) return showToast("صلاحيتك الحالية للاطلاع فقط", "error");
+            const src = appState.delegations.find(x => x.id === id);
+            if (!src) return;
+            const copy = {
+                ...JSON.parse(JSON.stringify(src)),
+                id: "d" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                date: getTodayISO()
+            };
+            copy.endDate = calculateEndDate(copy.date, copy.days || 1);
+            copy.day = getArabicDayName(copy.date);
+            appState.delegations.push(copy);
+            addAuditLog("نسخ وفد", `نسخ سجل الوفد "${copy.leader}" بتاريخ ${copy.date}`);
+            saveState();
+            showToast("تم نسخ الوفد بنجاح ✓");
+            refreshCurrentVisibleView();
         }
 
         function deleteDelegation(id) {
             if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه حذف السجلات", "error");
             const idx = appState.delegations.findIndex(x => x.id === id);
             if (idx === -1) return;
-            const removed = appState.delegations.splice(idx, 1)[0];
-            appState.trash.unshift({ ...removed, deletedAt: new Date().toLocaleString('ar-IQ') });
-            addAuditLog("نقل إلى السلة", `حذف وفد "${removed.leader}" بمبلغ ${formatCurrency(removed.amount)}`);
+            const [removed] = appState.delegations.splice(idx, 1);
+            appState.trash.unshift({ ...removed, deletedAt: new Date().toLocaleString('en-GB') });
+            lastUndoableDelete = { id: removed.id, leader: removed.leader };
+            addAuditLog("نقل إلى السلة", `نقل وفد "${removed.leader}" (${formatCurrency(removed.amount)}) إلى سلة المحذوفات`);
             saveState();
-            lastUndoableDelete = { id: removed.id };
-            refreshCurrentVisibleView();
-            showToast(`تم نقل وفد "${removed.leader}" إلى سلة المحذوفات`, "warning", {
-                undoLabel: "تراجع الآن",
+            showToast(`تم نقل وفد "${removed.leader}" إلى سلة المحذوفات`, "info", {
+                undoLabel: "تراجع عن الحذف",
                 undoCallback: undoLastDeleteAction
             });
+            refreshCurrentVisibleView();
         }
 
         function refreshCurrentVisibleView() {
-            const active = getActiveViewName();
-            if (active === "dashboard") renderDashboard();
-            else if (active === "coordinators") renderCoordinatorsPage();
-            else if (active === "coordinator-detail") renderCoordinatorDetail();
-            else if (active === "master-log") renderMasterLog();
-            else if (active === "reports") {
-                populateMonthAndYearSelectors();
-                generateCustomReport();
-            }
-            else if (active === "trash") renderTrash();
-            else if (active === "settings") renderSettingsPage();
             renderSidebarLists();
+            if (!document.getElementById("view-dashboard").classList.contains("hidden")) renderDashboard();
+            if (!document.getElementById("view-coordinators").classList.contains("hidden")) renderCoordinatorsPage();
+            if (!document.getElementById("view-coordinator-detail").classList.contains("hidden")) renderCoordinatorDetail();
+            if (!document.getElementById("view-master-log").classList.contains("hidden")) renderMasterLog();
+            if (!document.getElementById("view-reports").classList.contains("hidden")) generateCustomReport();
+            if (!document.getElementById("view-trash").classList.contains("hidden")) renderTrash();
         }
 
         /* ==========================================================================
-           8. LECTURERS DUAL-TABLE AGGREGATION & INDEPENDENT EXPORT
+           8. COORDINATOR SUMMARY CARD
            ========================================================================== */
-        function computeLecturersDualData(rows) {
-            const summaryMap = new Map();
-            const sessionsList = [];
+        function openCoordinatorSummaryModal() {
+            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
+            if (!coord) return;
+            const cDels = appState.delegations.filter(d => d.coordinatorId === coord.id);
+            const totalAmt = cDels.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const totalMems = cDels.reduce((s, d) => s + Number(d.count || 0), 0);
+            const totalAtt = cDels.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
+            const totalDays = cDels.reduce((s, d) => s + Number(d.days || 1), 0);
+            const totalLec = cDels.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
 
-            rows.forEach(d => {
-                const normLec = normalizeLecturers(d.lecturers);
-                normLec.forEach(item => {
-                    const key = item.name.replace(/\s+/g, " ").trim();
-                    if (!key) return;
-                    if (!summaryMap.has(key)) {
-                        summaryMap.set(key, { name: key, sessionsCount: 0, totalAttendance: 0 });
-                    }
-                    const rec = summaryMap.get(key);
-                    rec.sessionsCount += 1;
-                    rec.totalAttendance += Number(item.attendance || 0);
+            const txt =
+`📌 ملخص المنسق: ${coord.name}
+━━━━━━━━━━━━━━━━━━
+• عدد الوفود: ${cDels.length.toLocaleString('en-US')}
+• إجمالي الأفراد: ${totalMems.toLocaleString('en-US')}
+• عدد حضور الجلسات: ${totalAtt.toLocaleString('en-US')}
+• إجمالي الأيام: ${totalDays.toLocaleString('en-US')} يوم
+• إجمالي المحاضرين: ${totalLec.toLocaleString('en-US')} محاضر
+• إجمالي المبالغ: ${formatCurrency(totalAmt)}
+• تاريخ التقرير: ${getTodayISO()}`;
 
-                    sessionsList.push({
-                        name: key,
-                        attendance: Number(item.attendance || 0)
-                    });
-                });
-            });
-
-            const summaryList = [...summaryMap.values()].sort((a, b) => b.totalAttendance - a.totalAttendance || b.sessionsCount - a.sessionsCount);
-            const totalUniqueLecturers = summaryList.length;
-            const totalSessionsCount = sessionsList.length;
-            const totalAttendanceSum = sessionsList.reduce((s, x) => s + x.attendance, 0);
-
-            return {
-                summaryList,
-                sessionsList,
-                totalUniqueLecturers,
-                totalSessionsCount,
-                totalAttendanceSum
-            };
+            document.getElementById("summaryCardText").textContent = txt;
+            document.getElementById("summaryCardModal").classList.remove("hidden");
         }
 
-        function renderLecturersDualBlock(containerId, rows) {
-            const el = document.getElementById(containerId);
-            if (!el) return;
-            const data = computeLecturersDualData(rows);
-
-            if (data.summaryList.length === 0) {
-                el.innerHTML = `<div class="p-6 text-center text-xs font-bold text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">لا توجد بيانات محاضرين مسجلة ضمن هذه السجلات</div>`;
-                return;
-            }
-
-            const summaryRowsHtml = data.summaryList.map((r, i) => `
-                <tr class="hover:bg-purple-50/40 dark:hover:bg-purple-950/20">
-                    <td class="p-2 font-bold text-slate-400">${i + 1}</td>
-                    <td class="p-2 font-extrabold text-purple-900 dark:text-purple-200">${r.name}</td>
-                    <td class="p-2 font-bold">${r.sessionsCount.toLocaleString('en-US')}</td>
-                    <td class="p-2 font-extrabold text-indigo-700 dark:text-indigo-400">${r.totalAttendance.toLocaleString('en-US')}</td>
-                </tr>
-            `).join("");
-
-            const sessionRowsHtml = data.sessionsList.map((s, i) => `
-                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td class="p-2 font-bold text-slate-400">${i + 1}</td>
-                    <td class="p-2 font-bold">${s.name}</td>
-                    <td class="p-2 font-extrabold text-indigo-700 dark:text-indigo-400">${s.attendance.toLocaleString('en-US')}</td>
-                </tr>
-            `).join("");
-
-            el.innerHTML = `
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div class="border border-purple-200 dark:border-purple-900/60 rounded-xl overflow-hidden">
-                        <div class="bg-purple-100/80 dark:bg-purple-950/60 px-3.5 py-2.5 font-extrabold text-xs text-purple-900 dark:text-purple-200 flex items-center justify-between">
-                            <span>1) قائمة المحاضرين (مجمّعة)</span>
-                            <span>${data.totalUniqueLecturers.toLocaleString('en-US')} محاضر</span>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-center text-xs border-collapse">
-                                <thead>
-                                    <tr class="bg-purple-50 dark:bg-slate-800 font-extrabold border-b border-purple-200 dark:border-slate-700">
-                                        <th class="p-2">#</th>
-                                        <th class="p-2">اسم المحاضر</th>
-                                        <th class="p-2">عدد الجلسات</th>
-                                        <th class="p-2">إجمالي الحضور</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${summaryRowsHtml}</tbody>
-                                <tfoot class="bg-amber-50 dark:bg-amber-950/40 font-black border-t-2 border-amber-400">
-                                    <tr>
-                                        <td class="p-2" colspan="2">الإحصائية النهائية</td>
-                                        <td class="p-2">${data.totalSessionsCount.toLocaleString('en-US')}</td>
-                                        <td class="p-2 text-indigo-800 dark:text-indigo-300">${data.totalAttendanceSum.toLocaleString('en-US')}</td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div class="border border-indigo-200 dark:border-indigo-900/60 rounded-xl overflow-hidden">
-                        <div class="bg-indigo-100/80 dark:bg-indigo-950/60 px-3.5 py-2.5 font-extrabold text-xs text-indigo-900 dark:text-indigo-200 flex items-center justify-between">
-                            <span>2) سجل كل جلسة (تفصيلي)</span>
-                            <span>${data.totalSessionsCount.toLocaleString('en-US')} جلسة</span>
-                        </div>
-                        <div class="overflow-x-auto max-h-80">
-                            <table class="w-full text-center text-xs border-collapse">
-                                <thead>
-                                    <tr class="bg-indigo-50 dark:bg-slate-800 font-extrabold border-b border-indigo-200 dark:border-slate-700">
-                                        <th class="p-2">#</th>
-                                        <th class="p-2">اسم المحاضر</th>
-                                        <th class="p-2">عدد الحضور</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${sessionRowsHtml}</tbody>
-                                <tfoot class="bg-amber-50 dark:bg-amber-950/40 font-black border-t-2 border-amber-400">
-                                    <tr>
-                                        <td class="p-2" colspan="2">الإحصائية النهائية</td>
-                                        <td class="p-2 text-indigo-800 dark:text-indigo-300">${data.totalAttendanceSum.toLocaleString('en-US')}</td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function exportIndependentLecturersWorkbook(rows, titleSuffix, fileName) {
-            if (typeof XLSX === "undefined") return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
-            const data = computeLecturersDualData(rows);
-            if (data.summaryList.length === 0) {
-                return showToast("لا توجد بيانات محاضرين مسجلة للتصدير", "warning");
-            }
-
-            const wb = XLSX.utils.book_new();
-
-            const ws1 = buildStyledWorksheet({
-                title: `قائمة المحاضرين — ${titleSuffix}`,
-                headers: ["ت", "اسم المحاضر", "عدد الجلسات", "إجمالي الحضور"],
-                rows: data.summaryList.map((r, i) => [i + 1, r.name, r.sessionsCount, r.totalAttendance]),
-                totalRow: ["الإحصائية النهائية", `${data.totalUniqueLecturers} محاضر`, data.totalSessionsCount, data.totalAttendanceSum],
-                colWidths: [8, 30, 16, 18]
-            });
-            XLSX.utils.book_append_sheet(wb, ws1, "قائمة_المحاضرين");
-
-            const ws2 = buildStyledWorksheet({
-                title: `سجل كل جلسة للمحاضرين — ${titleSuffix}`,
-                headers: ["ت", "اسم المحاضر", "عدد الحضور"],
-                rows: data.sessionsList.map((s, i) => [i + 1, s.name, s.attendance]),
-                totalRow: ["الإحصائية النهائية", `${data.totalSessionsCount} جلسة`, data.totalAttendanceSum],
-                colWidths: [8, 32, 18]
-            });
-            XLSX.utils.book_append_sheet(wb, ws2, "سجل_الجلسات");
-
-            XLSX.writeFile(wb, fileName);
-            showToast(`تم تصدير تقرير المحاضرين (${titleSuffix}) بنجاح ✓`);
+        function copySummaryCard() {
+            const txt = document.getElementById("summaryCardText").textContent;
+            const ta = document.createElement("textarea");
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            showToast("تم نسخ بطاقة الملخص للمشاركة");
         }
 
         /* ==========================================================================
            9. MASTER FOLLOW-UP LOG
            ========================================================================== */
         function populateFilterDropdowns() {
-            const coordOpts = `<option value="all">جميع المنسقين</option>` + appState.coordinators.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
-            const provOpts = `<option value="all">جميع المحافظات</option>` + appState.lists.provinces.map(p => `<option value="${p}">${p}</option>`).join("");
-            const progOpts = `<option value="all">جميع البرامج</option>` + getAllKnownPrograms().map(pr => `<option value="${String(pr).replace(/"/g, '&quot;')}">${pr}</option>`).join("");
+            const coordOptions = `<option value="all">جميع المنسقين</option>` + appState.coordinators.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+            const provOptions = `<option value="all">جميع المحافظات</option>` + appState.lists.provinces.map(p => `<option value="${p}">${p}</option>`).join("");
+            const allProgs = getAllKnownPrograms();
+            const progOptions = `<option value="all">جميع أنواع البرامج</option>` + allProgs.map(pr => `<option value="${String(pr).replace(/"/g, '&quot;')}">${pr}</option>`).join("");
 
-            ["masterFilterCoord", "repCoord"].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) { const v = el.value; el.innerHTML = coordOpts; if (v) el.value = v; }
-            });
-            ["masterFilterProvince", "repProvince"].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) { const v = el.value; el.innerHTML = provOpts; if (v) el.value = v; }
-            });
-            ["masterFilterProgram", "repProgram"].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) { const v = el.value; el.innerHTML = progOpts; if (v) el.value = v; }
-            });
+            const mCoord = document.getElementById("masterFilterCoord");
+            const mProv = document.getElementById("masterFilterProvince");
+            const mProg = document.getElementById("masterFilterProgram");
+            const rCoord = document.getElementById("repCoord");
+            const rProv = document.getElementById("repProvince");
+            const rProg = document.getElementById("repProgram");
+
+            if (mCoord) { const v = mCoord.value; mCoord.innerHTML = coordOptions; mCoord.value = v; }
+            if (mProv) { const v = mProv.value; mProv.innerHTML = provOptions; mProv.value = v; }
+            if (mProg) { const v = mProg.value; mProg.innerHTML = progOptions; mProg.value = v; }
+            if (rCoord) { const v = rCoord.value; rCoord.innerHTML = coordOptions; rCoord.value = v; }
+            if (rProv) { const v = rProv.value; rProv.innerHTML = provOptions; rProv.value = v; }
+            if (rProg) { const v = rProg.value; rProg.innerHTML = progOptions; rProg.value = v; }
         }
 
-        function filterMasterAndGo(statusPreset) {
-            navigateTo("master-log");
-            document.getElementById("masterFilterStatus").value = statusPreset;
+        function filterMasterAndGo(statusFilter) {
+            navigateTo('master-log');
+            document.getElementById("masterFilterStatus").value = statusFilter;
             renderMasterLog();
         }
 
         function applyQuickMasterPreset(preset) {
-            document.getElementById("masterFilterStatus").value = preset;
+            const stEl = document.getElementById("masterFilterStatus");
+            if (!stEl) return;
+            stEl.value = preset;
             renderMasterLog();
         }
 
@@ -3891,52 +3762,54 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
         }
 
         function getFilteredMasterRows() {
-            const q = document.getElementById("masterSearchText").value.trim().toLowerCase();
-            const coord = document.getElementById("masterFilterCoord").value;
+            const txt = document.getElementById("masterSearchText").value.trim().toLowerCase();
+            const cId = document.getElementById("masterFilterCoord").value;
             const prov = document.getElementById("masterFilterProvince").value;
             const prog = document.getElementById("masterFilterProgram").value;
-            const typeTxt = document.getElementById("masterFilterType").value.trim().toLowerCase();
+            const typ = document.getElementById("masterFilterType").value.trim().toLowerCase();
             const status = document.getElementById("masterFilterStatus").value;
             const dFrom = document.getElementById("masterDateFrom").value;
             const dTo = document.getElementById("masterDateTo").value;
             const sortMode = document.getElementById("masterSortSelect")?.value || "default";
-            const todayStr = getTodayISO();
+            const today = getTodayISO();
 
-            const list = appState.delegations.filter(d => {
-                if (coord !== "all" && d.coordinatorId !== coord) return false;
+            const filtered = appState.delegations.filter(d => {
+                if (cId !== "all" && d.coordinatorId !== cId) return false;
                 if (prov !== "all" && d.province !== prov) return false;
                 if (prog !== "all" && d.program !== prog) return false;
-                if (typeTxt && !(d.type || "").toLowerCase().includes(typeTxt)) return false;
-                if (status === "zero_amount" && Number(d.amount) !== 0) return false;
-                if (status === "zero_attendance" && getSessionAttendanceValue(d) !== 0) return false;
-                if (status === "no_lecturers" && extractLecturerNames(d.lecturers).length > 0) return false;
-                if (status === "upcoming" && d.date <= todayStr) return false;
+                if (typ && !(d.type || "").toLowerCase().includes(typ)) return false;
                 if (dFrom && d.date < dFrom) return false;
                 if (dTo && d.date > dTo) return false;
-                if (q) {
+                if (status === "zero_amount" && Number(d.amount || 0) !== 0) return false;
+                if (status === "zero_attendance" && getSessionAttendanceValue(d) !== 0) return false;
+                if (status === "no_lecturers" && extractLecturerNames(d.lecturers).length > 0) return false;
+                if (status === "upcoming" && !(d.date > today)) return false;
+
+                if (txt) {
                     const lecStr = formatLecturersDisplay(d.lecturers);
                     const periodStr = formatPeriodRange(d.date, d.days);
-                    const hay = `${d.leader} ${d.assistant} ${lecStr} ${periodStr} ${getCoordinatorName(d.coordinatorId)} ${d.province} ${d.area} ${d.type} ${d.program} ${d.notes} ${d.days || ''} ${getSessionAttendanceValue(d)} ${d.amountDate || ''}`.toLowerCase();
-                    if (!hay.includes(q)) return false;
+                    const hay = `${d.leader} ${d.assistant} ${getCoordinatorName(d.coordinatorId)} ${lecStr} ${periodStr} ${d.province} ${d.area} ${d.type} ${d.program} ${d.days || ''} ${getSessionAttendanceValue(d)} ${d.amountDate || ''}`.toLowerCase();
+                    if (!hay.includes(txt)) return false;
                 }
                 return true;
             });
 
-            return sortRowsList(list, sortMode);
+            return sortRowsList(filtered, sortMode);
         }
 
         function renderMasterLog() {
-            const list = getFilteredMasterRows();
+            renderSidebarLists();
+            const rows = getFilteredMasterRows();
 
-            const sum = list.reduce((s, d) => s + Number(d.amount || 0), 0);
-            const attSum = list.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
-            document.getElementById("masterResultCount").textContent = list.length.toLocaleString('en-US');
+            const sum = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const attSum = rows.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
+            document.getElementById("masterResultCount").textContent = rows.length.toLocaleString('en-US');
             document.getElementById("masterResultAttendance").textContent = attSum.toLocaleString('en-US');
             document.getElementById("masterResultSum").textContent = formatCurrency(sum);
 
-            renderLecturersDualBlock("masterLecturersTablesContainer", list);
+            renderLecturersDualBlock("masterLecturersTablesContainer", rows);
 
-            const lecPairs = buildDynamicLecturerPairs(list);
+            const lecPairs = buildDynamicLecturerPairs(rows);
             const thead = document.getElementById("masterTableHead");
             const tbody = document.getElementById("masterTableBody");
 
@@ -3946,38 +3819,47 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
             `).join("");
 
             thead.innerHTML = `
-                <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 font-extrabold">
+                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700 font-extrabold">
                     <th class="p-2.5 nowrap-cell">#</th>
                     <th class="p-2.5 nowrap-cell">الفترة (من - إلى)</th>
-                    <th class="p-2.5 nowrap-cell">المنسق</th>
+                    <th class="p-2.5">المنسق</th>
                     <th class="p-2.5">مسؤول الوفد</th>
                     ${dynamicHeadersHtml}
                     <th class="p-2.5 nowrap-cell">عدد حضور الجلسات</th>
                     <th class="p-2.5 nowrap-cell">المحافظة</th>
+                    <th class="p-2.5">المنطقة</th>
                     <th class="p-2.5 nowrap-cell">العدد</th>
                     <th class="p-2.5 nowrap-cell">الأيام</th>
+                    <th class="p-2.5 nowrap-cell">التقييم</th>
                     <th class="p-2.5">نوع الوفد</th>
-                    <th class="p-2.5">نوع البرنامج</th>
+                    <th class="p-2.5">البرنامج</th>
                     <th class="p-2.5 nowrap-cell">المبلغ</th>
                     <th class="p-2.5 nowrap-cell">تاريخ الوصل</th>
                     <th class="p-2.5 no-print text-center nowrap-cell">إجراء</th>
                 </tr>
             `;
 
-            const totalColsCount = 13 + (lecPairs.length * 2);
+            const totalColsCount = 15 + (lecPairs.length * 2);
 
-            if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${totalColsCount}" class="p-8 text-center text-slate-400 font-bold">لا توجد نتائج مطابقة للفلاتر الحالية</td></tr>`;
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${totalColsCount}" class="p-8 text-center text-slate-400 font-bold">لا توجد سجلات تطابق معايير البحث الحالية</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = list.map((d, i) => {
+            tbody.innerHTML = rows.map((d, i) => {
                 const daysVal = Number(d.days || 1);
                 const attVal = getSessionAttendanceValue(d);
+                const periodDisplay = formatPeriodRange(d.date, daysVal);
                 const normLec = normalizeLecturers(d.lecturers);
+
                 const dynamicCellsHtml = lecPairs.map(p => {
                     const item = normLec[p.index];
-                    if (!item) return `<td class="p-2.5 text-slate-400 nowrap-cell">-</td><td class="p-2.5 text-slate-400 nowrap-cell">-</td>`;
+                    if (!item) {
+                        return `
+                            <td class="p-2.5 text-slate-400 nowrap-cell">-</td>
+                            <td class="p-2.5 text-slate-400 nowrap-cell">-</td>
+                        `;
+                    }
                     return `
                         <td class="p-2.5 font-bold text-purple-800 dark:text-purple-300 nowrap-cell">${item.name}</td>
                         <td class="p-2.5 font-extrabold text-indigo-700 dark:text-indigo-400 nowrap-cell">${Number(item.attendance || 0).toLocaleString('en-US')}</td>
@@ -3985,160 +3867,410 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
                 }).join("");
 
                 return `
-                    <tr class="${Number(d.amount) === 0 ? 'row-zero-amount' : ''} hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <tr class="${Number(d.amount) === 0 ? 'row-zero-amount' : ''} hover:bg-slate-50 dark:hover:bg-slate-800/60">
                         <td class="p-2.5 font-bold text-slate-400 nowrap-cell">${i + 1}</td>
-                        <td class="p-2.5 font-semibold nowrap-cell">${formatPeriodRange(d.date, daysVal)}</td>
-                        <td class="p-2.5 nowrap-cell"><button onclick="navigateTo('coordinator-detail','${d.coordinatorId}')" class="font-bold text-baghdad-700 dark:text-baghdad-400 hover:underline">${getCoordinatorName(d.coordinatorId)}</button></td>
+                        <td class="p-2.5 font-semibold nowrap-cell">${periodDisplay}</td>
+                        <td class="p-2.5 font-bold text-baghdad-800 dark:text-baghdad-400">
+                            <button onclick="navigateTo('coordinator-detail', '${d.coordinatorId}')" class="hover:underline">${getCoordinatorName(d.coordinatorId)}</button>
+                        </td>
                         <td class="p-2.5 font-extrabold">${d.leader}</td>
                         ${dynamicCellsHtml}
-                        <td class="p-2.5 font-extrabold text-indigo-700 dark:text-indigo-400 nowrap-cell">${attVal.toLocaleString('en-US')}</td>
-                        <td class="p-2.5 nowrap-cell">${d.province}</td>
+                        <td class="p-2.5 font-extrabold text-center text-indigo-700 dark:text-indigo-400 nowrap-cell">${attVal.toLocaleString('en-US')}</td>
+                        <td class="p-2.5 font-bold nowrap-cell">${d.province}</td>
+                        <td class="p-2.5">${d.area || "-"}</td>
                         <td class="p-2.5 font-bold text-center nowrap-cell">${Number(d.count || 0).toLocaleString('en-US')}</td>
                         <td class="p-2.5 font-extrabold text-center text-amber-700 dark:text-amber-400 nowrap-cell">${daysVal.toLocaleString('en-US')}</td>
+                        <td class="p-2.5 nowrap-cell">${d.rating || "-"}</td>
                         <td class="p-2.5">${d.type || "-"}</td>
-                        <td class="p-2.5 font-bold text-blue-600 dark:text-blue-400">${d.program || "-"}</td>
+                        <td class="p-2.5">${d.program || "-"}</td>
                         <td class="p-2.5 font-black nowrap-cell ${Number(d.amount) === 0 ? 'text-rose-600' : 'text-emerald-600 dark:text-emerald-400'}">${formatCurrency(d.amount)}</td>
-                        <td class="p-2.5 text-slate-500 nowrap-cell">${d.amountDate || "-"}</td>
+                        <td class="p-2.5 font-semibold text-slate-600 dark:text-slate-300 nowrap-cell">${d.amountDate || "-"}</td>
                         <td class="p-2.5 no-print nowrap-cell">
                             <div class="flex items-center justify-center gap-1">
-                                <button onclick="openDelegationModal('${d.id}')" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-emerald-600"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
-                                <button onclick="duplicateDelegation('${d.id}')" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-amber-600"><i data-lucide="copy-plus" class="w-3.5 h-3.5"></i></button>
-                                <button onclick="deleteDelegation('${d.id}')" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                <button onclick="openDelegationModal('${d.id}')" title="تعديل" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-emerald-600"><i data-lucide="edit-2" class="w-3.5 h-3.5"></i></button>
+                                <button onclick="deleteDelegation('${d.id}')" title="حذف" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                             </div>
                         </td>
                     </tr>
                 `;
             }).join("");
-
             lucide.createIcons();
         }
 
-        function exportMasterLogExcel() {
-            const list = getFilteredMasterRows();
-            if (list.length === 0) return showToast("لا توجد سجلات لتصديرها", "warning");
-            exportDelegationsToDynamicExcel(
+        /* ==========================================================================
+           10. LECTURERS STATS BUILDER & DEDICATED EXPORT
+           ========================================================================== */
+        function computeLecturersStats(rows) {
+            const map = new Map();
+            const sessionEntries = [];
+
+            rows.forEach((d, rIdx) => {
+                const normLec = normalizeLecturers(d.lecturers);
+                normLec.forEach(item => {
+                    const key = item.name.replace(/\s+/g, " ").trim().toLowerCase();
+                    if (!map.has(key)) {
+                        map.set(key, {
+                            name: item.name.replace(/\s+/g, " ").trim(),
+                            sessionsCount: 0,
+                            totalAttendance: 0
+                        });
+                    }
+                    const entry = map.get(key);
+                    entry.sessionsCount += 1;
+                    entry.totalAttendance += Number(item.attendance || 0);
+
+                    sessionEntries.push({
+                        index: sessionEntries.length + 1,
+                        lecturerName: item.name.replace(/\s+/g, " ").trim(),
+                        attendance: Number(item.attendance || 0),
+                        date: formatPeriodRange(d.date, d.days),
+                        leader: d.leader || "-",
+                        sourceRow: rIdx + 1
+                    });
+                });
+            });
+
+            const list = [...map.values()].sort((a, b) => b.totalAttendance - a.totalAttendance || b.sessionsCount - a.sessionsCount);
+            const totalSessions = list.reduce((s, x) => s + x.sessionsCount, 0);
+            const totalAttendance = list.reduce((s, x) => s + x.totalAttendance, 0);
+
+            return {
                 list,
-                "سجل المتابعة العام — برنامج بغداد",
-                `سجل_المتابعة_العام_برنامج_بغداد_${getTodayISO()}.xlsx`,
-                true
+                sessionEntries,
+                uniqueLecturersCount: list.length,
+                totalSessions,
+                totalAttendance
+            };
+        }
+
+        function renderLecturersDualBlock(containerId, rows) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+
+            const stats = computeLecturersStats(rows);
+
+            if (stats.list.length === 0) {
+                el.innerHTML = `<div class="p-6 text-center text-xs font-bold text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">لا توجد بيانات محاضرين مسجلة ضمن السجلات المحددة</div>`;
+                return;
+            }
+
+            const lecturersSummaryRowsHtml = stats.list.map((lec, idx) => `
+                <tr class="hover:bg-purple-50/40 dark:hover:bg-purple-950/20">
+                    <td class="p-2.5 font-bold text-slate-500">${idx + 1}</td>
+                    <td class="p-2.5 font-extrabold text-purple-900 dark:text-purple-200">${lec.name}</td>
+                    <td class="p-2.5 font-bold">${lec.sessionsCount.toLocaleString('en-US')}</td>
+                    <td class="p-2.5 font-extrabold text-indigo-700 dark:text-indigo-400">${lec.totalAttendance.toLocaleString('en-US')}</td>
+                </tr>
+            `).join("");
+
+            const sessionRowsHtml = stats.sessionEntries.map(se => `
+                <tr class="hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20">
+                    <td class="p-2 font-bold text-slate-400">${se.index}</td>
+                    <td class="p-2 font-extrabold text-purple-900 dark:text-purple-200">${se.lecturerName}</td>
+                    <td class="p-2 font-extrabold text-indigo-700 dark:text-indigo-400">${se.attendance.toLocaleString('en-US')}</td>
+                    <td class="p-2 text-slate-500">${se.date}</td>
+                    <td class="p-2 text-slate-600 dark:text-slate-300">${se.leader}</td>
+                </tr>
+            `).join("");
+
+            el.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800">
+                        <div class="text-[11px] font-bold text-purple-700 dark:text-purple-300">عدد المحاضرين</div>
+                        <div class="text-lg font-black font-display text-purple-900 dark:text-purple-100 mt-0.5">${stats.uniqueLecturersCount.toLocaleString('en-US')} محاضر</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+                        <div class="text-[11px] font-bold text-amber-700 dark:text-amber-300">عدد الجلسات</div>
+                        <div class="text-lg font-black font-display text-amber-900 dark:text-amber-100 mt-0.5">${stats.totalSessions.toLocaleString('en-US')} جلسة</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800">
+                        <div class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">إجمالي الحضور</div>
+                        <div class="text-lg font-black font-display text-indigo-900 dark:text-indigo-100 mt-0.5">${stats.totalAttendance.toLocaleString('en-US')}</div>
+                    </div>
+                </div>
+
+                <div>
+                    <h5 class="font-display font-extrabold text-xs mb-2 text-purple-800 dark:text-purple-300">أولاً: قائمة المحاضرين وإجمالي حضور كل محاضر</h5>
+                    <div class="overflow-x-auto border border-purple-200 dark:border-purple-800/60 rounded-xl">
+                        <table class="w-full text-center border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-purple-100/80 dark:bg-purple-950/60 text-purple-950 dark:text-purple-200 font-extrabold border-b border-purple-200 dark:border-purple-800">
+                                    <th class="p-2.5">#</th>
+                                    <th class="p-2.5">اسم المحاضر</th>
+                                    <th class="p-2.5">عدد الجلسات</th>
+                                    <th class="p-2.5">إجمالي الحضور</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                ${lecturersSummaryRowsHtml}
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-amber-50 dark:bg-amber-950/40 font-black border-t-2 border-purple-400">
+                                    <td class="p-2.5" colspan="2">الإحصائية النهائية (${stats.uniqueLecturersCount.toLocaleString('en-US')} محاضر)</td>
+                                    <td class="p-2.5">${stats.totalSessions.toLocaleString('en-US')}</td>
+                                    <td class="p-2.5 text-indigo-800 dark:text-indigo-300">${stats.totalAttendance.toLocaleString('en-US')}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div>
+                    <h5 class="font-display font-extrabold text-xs mb-2 text-indigo-800 dark:text-indigo-300">ثانياً: سجل كل جلسة (اسم المحاضر | عدد الحضور)</h5>
+                    <div class="overflow-x-auto border border-indigo-200 dark:border-indigo-800/60 rounded-xl max-h-72">
+                        <table class="w-full text-center border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-950 dark:text-indigo-200 font-extrabold border-b border-indigo-200 dark:border-indigo-800">
+                                    <th class="p-2">#</th>
+                                    <th class="p-2">اسم المحاضر</th>
+                                    <th class="p-2">عدد الحضور</th>
+                                    <th class="p-2">الفترة</th>
+                                    <th class="p-2">مسؤول الوفد</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                ${sessionRowsHtml}
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-amber-50 dark:bg-amber-950/40 font-black border-t-2 border-indigo-400">
+                                    <td class="p-2" colspan="2">مجموع الجلسات (${stats.sessionEntries.length.toLocaleString('en-US')})</td>
+                                    <td class="p-2 text-indigo-800 dark:text-indigo-300">${stats.totalAttendance.toLocaleString('en-US')}</td>
+                                    <td class="p-2" colspan="2">-</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        function exportLecturersStatsFromRows(rows, reportTitle, fileName) {
+            if (typeof XLSX === "undefined") return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
+            const stats = computeLecturersStats(rows);
+            if (stats.list.length === 0) return showToast("لا توجد بيانات محاضرين لتصديرها", "warning");
+
+            const wb = XLSX.utils.book_new();
+
+            const summaryRows = stats.list.map((lec, idx) => [
+                idx + 1, lec.name, lec.sessionsCount, lec.totalAttendance
+            ]);
+            const summaryTotal = [
+                "الإحصائية النهائية",
+                `عدد المحاضرين: ${stats.uniqueLecturersCount}`,
+                stats.totalSessions,
+                stats.totalAttendance
+            ];
+            const ws1 = buildStyledWorksheet({
+                title: `${reportTitle} — المحاضرون وإجمالي الحضور`,
+                headers: ["#", "اسم المحاضر", "عدد الجلسات", "إجمالي الحضور"],
+                rows: summaryRows,
+                totalRow: summaryTotal,
+                colWidths: [8, 32, 16, 18]
+            });
+            XLSX.utils.book_append_sheet(wb, ws1, "المحاضرون");
+
+            const sessionRows = stats.sessionEntries.map(se => [
+                se.index, se.lecturerName, se.attendance, se.date, se.leader
+            ]);
+            const sessionTotal = [
+                "الإجمالي",
+                `عدد الجلسات: ${stats.sessionEntries.length}`,
+                stats.totalAttendance,
+                "",
+                ""
+            ];
+            const ws2 = buildStyledWorksheet({
+                title: `${reportTitle} — سجل الجلسات وحضور كل جلسة`,
+                headers: ["#", "اسم المحاضر", "عدد الحضور", "الفترة", "مسؤول الوفد"],
+                rows: sessionRows,
+                totalRow: sessionTotal,
+                colWidths: [8, 30, 16, 26, 26]
+            });
+            XLSX.utils.book_append_sheet(wb, ws2, "سجل_الجلسات");
+
+            XLSX.writeFile(wb, fileName);
+            showToast("تم تصدير تقرير المحاضرين المستقل بنجاح ✓");
+        }
+
+        function exportCoordinatorLecturersExcel() {
+            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
+            const { filteredRows } = getFilteredCoordinatorRows();
+            exportLecturersStatsFromRows(
+                filteredRows,
+                `تقرير المحاضرين — المنسق: ${coord?.name || "غير محدد"}`,
+                `محاضرون_${coord?.name || "منسق"}_${getTodayISO()}.xlsx`
             );
-            showToast("تم تصدير سجل المتابعة العام بنجاح ✓");
         }
 
         function exportMasterLecturersExcel() {
-            const list = getFilteredMasterRows();
-            exportIndependentLecturersWorkbook(list, "سجل المتابعة العام", `المحاضرين_سجل_المتابعة_العام_${getTodayISO()}.xlsx`);
+            const rows = getFilteredMasterRows();
+            exportLecturersStatsFromRows(
+                rows,
+                "تقرير المحاضرين العام — برنامج بغداد",
+                `محاضرون_سجل_المتابعة_العام_${getTodayISO()}.xlsx`
+            );
+        }
+
+        function exportLecturersStatsExcel() {
+            const rows = getFilteredReportRows();
+            exportLecturersStatsFromRows(
+                rows,
+                "تقرير المحاضرين المخصص — برنامج بغداد",
+                `محاضرون_التقارير_${getTodayISO()}.xlsx`
+            );
         }
 
         /* ==========================================================================
-           10. REPORTS, DYNAMIC EXCEL COLUMNS, MONTHLY & YEARLY EXPORTS
+           11. REPORTS, MONTH/YEAR EXPORT & DYNAMIC COLUMN SELECTION
            ========================================================================== */
-        const REPORT_COLUMNS = [
-            { key: "dateRange", label: "الفترة (من - إلى)", checked: true },
-            { key: "day", label: "اليوم", checked: true },
-            { key: "coordinator", label: "المنسق", checked: true },
-            { key: "leader", label: "مسؤول الوفد", checked: true },
-            { key: "assistant", label: "مساعد المسؤول", checked: false },
-            { key: "lecturersCols", label: "أعمدة المحاضرين والحضور (تلقائي لكل محاضر)", checked: true },
-            { key: "attendanceCount", label: "عدد حضور الجلسات", checked: true },
-            { key: "province", label: "المحافظة", checked: true },
-            { key: "area", label: "المنطقة", checked: false },
-            { key: "count", label: "عدد الوفد", checked: true },
-            { key: "days", label: "عدد الأيام", checked: true },
-            { key: "rating", label: "التقييم", checked: false },
-            { key: "type", label: "نوع الوفد", checked: true },
-            { key: "program", label: "نوع البرنامج", checked: true },
-            { key: "amount", label: "المبلغ (د.ع)", checked: true },
-            { key: "amountDate", label: "تاريخ الوصل", checked: true },
-            { key: "notes", label: "الملاحظات", checked: false }
+        const BASE_REPORT_COLUMNS = [
+            { key: "idx", label: "#" },
+            { key: "period", label: "الفترة (من - إلى)" },
+            { key: "day", label: "اليوم" },
+            { key: "coordinator", label: "المنسق" },
+            { key: "leader", label: "مسؤول الوفد" },
+            { key: "assistant", label: "مساعد المسؤول" },
+            { key: "attendanceCount", label: "عدد حضور الجلسات" },
+            { key: "province", label: "المحافظة" },
+            { key: "area", label: "المنطقة" },
+            { key: "count", label: "العدد" },
+            { key: "days", label: "الأيام" },
+            { key: "rating", label: "التقييم" },
+            { key: "type", label: "نوع الوفد" },
+            { key: "program", label: "البرنامج" },
+            { key: "amount", label: "المبلغ (د.ع)" },
+            { key: "amountDate", label: "تاريخ الوصل" },
+            { key: "notes", label: "الملاحظات" }
         ];
 
-        function renderReportColumnCheckboxes() {
-            const box = document.getElementById("reportColumnCheckboxes");
-            box.innerHTML = REPORT_COLUMNS.map(col => `
-                <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer">
-                    <input type="checkbox" value="${col.key}" ${col.checked ? "checked" : ""} onchange="generateCustomReport()" class="rep-col-cb accent-baghdad-700">
-                    <span>${col.label}</span>
-                </label>
-            `).join("");
+        let selectedReportCols = BASE_REPORT_COLUMNS.map(c => c.key);
+        let customLecturerColSelection = {};
+
+        function getReportColumnsForRows(rows) {
+            const lecPairs = buildDynamicLecturerPairs(rows);
+            const cols = [];
+            BASE_REPORT_COLUMNS.forEach(c => {
+                cols.push(c);
+                if (c.key === "assistant") {
+                    lecPairs.forEach(p => {
+                        if (customLecturerColSelection[p.nameKey] === undefined) customLecturerColSelection[p.nameKey] = true;
+                        if (customLecturerColSelection[p.attKey] === undefined) customLecturerColSelection[p.attKey] = true;
+                        cols.push({ key: p.nameKey, label: p.nameLabel, isDynamicLecName: true, lecIndex: p.index });
+                        cols.push({ key: p.attKey, label: p.attLabel, isDynamicLecAtt: true, lecIndex: p.index });
+                    });
+                }
+            });
+            return cols;
         }
 
-        function getSelectedReportColumns() {
-            return Array.from(document.querySelectorAll(".rep-col-cb:checked")).map(cb => cb.value);
+        function isReportColChecked(col) {
+            if (col.isDynamicLecName || col.isDynamicLecAtt) {
+                return customLecturerColSelection[col.key] !== false;
+            }
+            return selectedReportCols.includes(col.key);
+        }
+
+        function toggleReportCol(key, isDynamic = false, checked = true) {
+            if (isDynamic) {
+                customLecturerColSelection[key] = checked;
+            } else {
+                if (selectedReportCols.includes(key)) {
+                    if (selectedReportCols.length === 1) return showToast("يجب إبقاء عمود واحد على الأقل", "warning");
+                    selectedReportCols = selectedReportCols.filter(k => k !== key);
+                } else {
+                    selectedReportCols.push(key);
+                }
+            }
+            generateCustomReport();
+        }
+
+        function renderReportColumnCheckboxes() {
+            const rows = getFilteredReportRows();
+            const allCols = getReportColumnsForRows(rows);
+            const box = document.getElementById("reportColumnCheckboxes");
+            box.innerHTML = allCols.map(c => {
+                const checked = isReportColChecked(c);
+                const isDyn = Boolean(c.isDynamicLecName || c.isDynamicLecAtt);
+                const badgeCls = c.isDynamicLecName
+                    ? "bg-purple-50 dark:bg-purple-950/50 border-purple-300 dark:border-purple-700 text-purple-900 dark:text-purple-200"
+                    : c.isDynamicLecAtt
+                        ? "bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-900 dark:text-indigo-200"
+                        : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700";
+
+                return `
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer ${badgeCls}">
+                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleReportCol('${c.key}', ${isDyn}, this.checked)" class="rounded text-baghdad-600">
+                        <span>${c.label}</span>
+                    </label>
+                `;
+            }).join("");
         }
 
         function applyReportPreset(preset) {
-            const today = new Date();
-            const iso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-            let from = "", to = "", title = "التقرير المالي والإداري الشامل — برنامج بغداد";
+            const today = getTodayISO();
+            const now = new Date();
+            const fromEl = document.getElementById("repDateFrom");
+            const toEl = document.getElementById("repDateTo");
 
             if (preset === "today") {
-                from = iso(today); to = iso(today); title = `التقرير اليومي (${from})`;
+                fromEl.value = today;
+                toEl.value = today;
+                document.getElementById("reportPreviewTitle").textContent = `التقرير اليومي (${today})`;
             } else if (preset === "week") {
-                const w = new Date(today); w.setDate(today.getDate() - 7);
-                from = iso(w); to = iso(today); title = `التقرير الأسبوعي (${from} إلى ${to})`;
+                const past = new Date(now.getTime() - 7 * 86400000);
+                fromEl.value = past.toISOString().slice(0, 10);
+                toEl.value = today;
+                document.getElementById("reportPreviewTitle").textContent = `التقرير الأسبوعي (آخر 7 أيام)`;
             } else if (preset === "month") {
-                const mStart = new Date(today.getFullYear(), today.getMonth(), 1);
-                from = iso(mStart); to = iso(today); title = `التقرير الشهري (${today.getFullYear()}-${today.getMonth() + 1})`;
+                fromEl.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+                toEl.value = today;
+                document.getElementById("reportPreviewTitle").textContent = `التقرير الشهري (${fromEl.value.slice(0, 7)})`;
             } else if (preset === "year") {
-                from = `${today.getFullYear()}-01-01`; to = `${today.getFullYear()}-12-31`;
-                title = `التقرير السنوي (${today.getFullYear()})`;
+                fromEl.value = `${now.getFullYear()}-01-01`;
+                toEl.value = today;
+                document.getElementById("reportPreviewTitle").textContent = `التقرير السنوي (${now.getFullYear()})`;
+            } else {
+                fromEl.value = "";
+                toEl.value = "";
+                document.getElementById("reportPreviewTitle").textContent = `التقرير المالي والإداري الشامل`;
             }
-
-            document.getElementById("repDateFrom").value = from;
-            document.getElementById("repDateTo").value = to;
-            document.getElementById("reportPreviewTitle").textContent = title;
+            renderReportColumnCheckboxes();
             generateCustomReport();
         }
 
         function getFilteredReportRows() {
-            const from = document.getElementById("repDateFrom").value;
-            const to = document.getElementById("repDateTo").value;
-            const coord = document.getElementById("repCoord").value;
-            const prov = document.getElementById("repProvince").value;
-            const prog = document.getElementById("repProgram").value;
-            const typeTxt = document.getElementById("repType").value.trim().toLowerCase();
+            const dFrom = document.getElementById("repDateFrom")?.value || "";
+            const dTo = document.getElementById("repDateTo")?.value || "";
+            const cId = document.getElementById("repCoord")?.value || "all";
+            const prov = document.getElementById("repProvince")?.value || "all";
+            const prog = document.getElementById("repProgram")?.value || "all";
+            const typ = (document.getElementById("repType")?.value || "").trim().toLowerCase();
 
             return appState.delegations.filter(d => {
-                if (from && d.date < from) return false;
-                if (to && d.date > to) return false;
-                if (coord !== "all" && d.coordinatorId !== coord) return false;
+                if (dFrom && d.date < dFrom) return false;
+                if (dTo && d.date > dTo) return false;
+                if (cId !== "all" && d.coordinatorId !== cId) return false;
                 if (prov !== "all" && d.province !== prov) return false;
                 if (prog !== "all" && d.program !== prog) return false;
-                if (typeTxt && !(d.type || "").toLowerCase().includes(typeTxt)) return false;
+                if (typ && !(d.type || "").toLowerCase().includes(typ)) return false;
                 return true;
             });
         }
 
-        function expandReportColumns(selectedCols, rows) {
-            const expanded = [];
-            const lecPairs = buildDynamicLecturerPairs(rows);
-
-            selectedCols.forEach(key => {
-                if (key === "lecturersCols") {
-                    lecPairs.forEach(p => {
-                        expanded.push({ key: p.nameKey, label: p.nameLabel, lecIdx: p.index, isLecName: true });
-                        expanded.push({ key: p.attKey, label: p.attLabel, lecIdx: p.index, isLecAtt: true });
-                    });
-                } else {
-                    const meta = REPORT_COLUMNS.find(c => c.key === key);
-                    if (meta) expanded.push({ key: meta.key, label: meta.label });
-                }
-            });
-            return expanded;
-        }
-
-        function getCellVal(d, colDef) {
-            if (colDef.isLecName) {
-                const item = normalizeLecturers(d.lecturers)[colDef.lecIdx];
-                return item ? item.name : "-";
+        function getReportCellValue(d, idx, colKey) {
+            const normLec = normalizeLecturers(d.lecturers);
+            if (colKey.startsWith("lec_name_")) {
+                const i = Number(colKey.replace("lec_name_", ""));
+                return normLec[i]?.name || "-";
             }
-            if (colDef.isLecAtt) {
-                const item = normalizeLecturers(d.lecturers)[colDef.lecIdx];
-                return item ? Number(item.attendance || 0) : "";
+            if (colKey.startsWith("lec_att_")) {
+                const i = Number(colKey.replace("lec_att_", ""));
+                return normLec[i] ? Number(normLec[i].attendance || 0) : "-";
             }
-            switch (colDef.key) {
-                case "dateRange": return formatPeriodRange(d.date, d.days);
+
+            switch (colKey) {
+                case "idx": return idx + 1;
+                case "period": return formatPeriodRange(d.date, d.days);
                 case "day": return d.day || getArabicDayName(d.date);
                 case "coordinator": return getCoordinatorName(d.coordinatorId);
                 case "leader": return d.leader;
@@ -4159,223 +4291,302 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
         }
 
         function generateCustomReport() {
+            applyOfficialHeaderToPrintAreas();
             const rows = getFilteredReportRows();
-            const cols = getSelectedReportColumns();
-            const expandedCols = expandReportColumns(cols, rows);
+            const allCols = getReportColumnsForRows(rows);
+            const activeCols = allCols.filter(c => isReportColChecked(c));
 
             const sumAmt = rows.reduce((s, d) => s + Number(d.amount || 0), 0);
-            const sumCnt = rows.reduce((s, d) => s + Number(d.count || 0), 0);
+            const sumMems = rows.reduce((s, d) => s + Number(d.count || 0), 0);
             const sumAtt = rows.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
             const sumDays = rows.reduce((s, d) => s + Number(d.days || 1), 0);
-            const sumLec = rows.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
 
-            document.getElementById("reportPreviewSummary").textContent = `عدد الوفود: ${rows.length.toLocaleString('en-US')} | إجمالي الأفراد: ${sumCnt.toLocaleString('en-US')} | عدد حضور الجلسات: ${sumAtt.toLocaleString('en-US')} | الأيام: ${sumDays.toLocaleString('en-US')} | المحاضرون: ${sumLec.toLocaleString('en-US')} | الإجمالي المالي: ${formatCurrency(sumAmt)}`;
+            document.getElementById("reportPreviewSummary").textContent =
+                `عدد الوفود: ${rows.length.toLocaleString('en-US')} • إجمالي الأفراد: ${sumMems.toLocaleString('en-US')} • عدد حضور الجلسات: ${sumAtt.toLocaleString('en-US')} • إجمالي الأيام: ${sumDays.toLocaleString('en-US')} يوم • إجمالي المبالغ: ${formatCurrency(sumAmt)}`;
 
-            document.getElementById("reportTableHead").innerHTML = `<tr><th class="p-2.5 border border-slate-200 dark:border-slate-700">#</th>` +
-                expandedCols.map(c => {
-                    const cls = c.isLecName ? "bg-purple-50 dark:bg-purple-950/40" : (c.isLecAtt ? "bg-indigo-50 dark:bg-indigo-950/40" : "");
-                    return `<th class="p-2.5 border border-slate-200 dark:border-slate-700 ${cls}">${c.label}</th>`;
-                }).join("") + `</tr>`;
+            document.getElementById("reportTableHead").innerHTML = `<tr>${activeCols.map(c => `<th class="p-2.5 border border-slate-200 dark:border-slate-700">${c.label}</th>`).join("")}</tr>`;
 
             if (rows.length === 0) {
-                document.getElementById("reportTableBody").innerHTML = `<tr><td colspan="${expandedCols.length + 1}" class="p-6 text-center text-slate-400">لا توجد سجلات مطابقة لمعايير التقرير</td></tr>`;
-                document.getElementById("reportTableFoot").innerHTML = "";
+                document.getElementById("reportTableBody").innerHTML = `<tr><td colspan="${activeCols.length}" class="p-8 text-center text-slate-400 font-bold">لا توجد بيانات ضمن الفلاتر المختارة</td></tr>`;
             } else {
-                document.getElementById("reportTableBody").innerHTML = rows.map((d, i) => `
-                    <tr>
-                        <td class="p-2.5 border border-slate-200 dark:border-slate-700 font-bold">${i + 1}</td>
-                        ${expandedCols.map(c => {
-                            const v = getCellVal(d, c);
-                            const display = c.key === "amount" ? formatCurrency(v) : (v === "" ? "-" : (typeof v === "number" ? v.toLocaleString('en-US') : v));
-                            return `<td class="p-2.5 border border-slate-200 dark:border-slate-700">${display}</td>`;
-                        }).join("")}
-                    </tr>
+                document.getElementById("reportTableBody").innerHTML = rows.map((d, idx) => `
+                    <tr>${activeCols.map(c => {
+                        const val = getReportCellValue(d, idx, c.key);
+                        const disp = c.key === "amount" ? formatCurrency(val) : (typeof val === "number" ? val.toLocaleString('en-US') : val);
+                        return `<td class="p-2.5 border border-slate-100 dark:border-slate-800 ${c.key === 'amount' ? 'font-black text-emerald-700 dark:text-emerald-400' : ''}">${disp}</td>`;
+                    }).join("")}</tr>
                 `).join("");
-
-                document.getElementById("reportTableFoot").innerHTML = `
-                    <tr>
-                        <td class="p-2.5 border border-slate-200 dark:border-slate-700">الإجمالي</td>
-                        ${expandedCols.map(c => {
-                            if (c.key === "amount") return `<td class="p-2.5 border border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-400">${formatCurrency(sumAmt)}</td>`;
-                            if (c.key === "count") return `<td class="p-2.5 border border-slate-200 dark:border-slate-700">${sumCnt.toLocaleString('en-US')}</td>`;
-                            if (c.key === "attendanceCount") return `<td class="p-2.5 border border-slate-200 dark:border-slate-700 text-indigo-700 dark:text-indigo-400">${sumAtt.toLocaleString('en-US')}</td>`;
-                            if (c.key === "days") return `<td class="p-2.5 border border-slate-200 dark:border-slate-700">${sumDays.toLocaleString('en-US')} يوم</td>`;
-                            return `<td class="p-2.5 border border-slate-200 dark:border-slate-700"></td>`;
-                        }).join("")}
-                    </tr>
-                `;
             }
+
+            document.getElementById("reportTableFoot").innerHTML = `
+                <tr>${activeCols.map((c, cIdx) => {
+                    if (cIdx === 0) return `<td class="p-2.5">الإجمالي</td>`;
+                    if (c.key === "amount") return `<td class="p-2.5 text-emerald-800 dark:text-emerald-300">${formatCurrency(sumAmt)}</td>`;
+                    if (c.key === "count") return `<td class="p-2.5">${sumMems.toLocaleString('en-US')}</td>`;
+                    if (c.key === "attendanceCount") return `<td class="p-2.5 text-indigo-800 dark:text-indigo-300">${sumAtt.toLocaleString('en-US')}</td>`;
+                    if (c.key === "days") return `<td class="p-2.5 text-amber-800 dark:text-amber-300">${sumDays.toLocaleString('en-US')}</td>`;
+                    if (c.isDynamicLecAtt) {
+                        const lecAttSum = rows.reduce((s, r) => s + Number(normalizeLecturers(r.lecturers)[c.lecIndex]?.attendance || 0), 0);
+                        return `<td class="p-2.5 text-indigo-800 dark:text-indigo-300">${lecAttSum.toLocaleString('en-US')}</td>`;
+                    }
+                    return `<td class="p-2.5">-</td>`;
+                }).join("")}</tr>
+            `;
 
             renderLecturersDualBlock("reportLecturersTablesContainer", rows);
         }
 
-        function exportLecturersStatsExcel() {
-            const rows = getFilteredReportRows();
-            exportIndependentLecturersWorkbook(rows, "التقرير المخصص", `المحاضرين_برنامج_بغداد_${getTodayISO()}.xlsx`);
+        function previewSpecificMonthReport() {
+            const ym = document.getElementById("exportSpecificMonthInput").value;
+            if (!ym) return showToast("يرجى اختيار الشهر أولاً", "warning");
+            const [y, m] = ym.split("-");
+            const lastDay = new Date(Number(y), Number(m), 0).getDate();
+            document.getElementById("repDateFrom").value = `${ym}-01`;
+            document.getElementById("repDateTo").value = `${ym}-${String(lastDay).padStart(2, '0')}`;
+            document.getElementById("reportPreviewTitle").textContent = `تقرير الوفود لشهر (${ym})`;
+            renderReportColumnCheckboxes();
+            generateCustomReport();
+            printStandardReport();
+        }
+
+        function exportSpecificMonthExcel() {
+            const ym = document.getElementById("exportSpecificMonthInput").value;
+            if (!ym) return showToast("يرجى اختيار الشهر أولاً", "warning");
+            const rows = appState.delegations.filter(d => d.date && d.date.startsWith(ym));
+            exportDelegationsRowsToExcel(rows, `تقرير وفود شهر ${ym} — برنامج بغداد`, `وفود_شهر_${ym}_برنامج_بغداد.xlsx`);
+        }
+
+        function previewSpecificYearReport() {
+            const yr = document.getElementById("exportSpecificYearSelect").value;
+            if (!yr) return showToast("يرجى اختيار السنة أولاً", "warning");
+            document.getElementById("repDateFrom").value = `${yr}-01-01`;
+            document.getElementById("repDateTo").value = `${yr}-12-31`;
+            document.getElementById("reportPreviewTitle").textContent = `تقرير الوفود لسنة (${yr})`;
+            renderReportColumnCheckboxes();
+            generateCustomReport();
+            printStandardReport();
+        }
+
+        function exportSpecificYearExcel() {
+            const yr = document.getElementById("exportSpecificYearSelect").value;
+            if (!yr) return showToast("يرجى اختيار السنة أولاً", "warning");
+            const rows = appState.delegations.filter(d => d.date && d.date.startsWith(yr + "-"));
+            exportDelegationsRowsToExcel(rows, `تقرير وفود سنة ${yr} — برنامج بغداد`, `وفود_سنة_${yr}_برنامج_بغداد.xlsx`);
         }
 
         /* ==========================================================================
-           11. STYLED RTL EXCEL ENGINE (DYNAMIC LECTURER COLUMNS)
+           12. STYLED EXCEL EXPORT ENGINE (.XLSX)
            ========================================================================== */
         function buildStyledWorksheet({ title, headers, rows, totalRow, colWidths }) {
-            const colCount = headers.length;
-            const aoa = [
-                [title, ...Array(colCount - 1).fill("")],
-                headers,
-                ...rows
-            ];
-            if (totalRow && totalRow.length > 0) aoa.push(totalRow);
+            const totalCols = headers.length;
+            const lastColLetter = XLSX.utils.encode_col(Math.max(0, totalCols - 1));
+            const aoa = [];
+
+            aoa.push([title]);
+            aoa.push([`تاريخ التصدير: ${getTodayISO()} • برنامج بغداد`]);
+            aoa.push([]);
+            aoa.push(headers);
+            rows.forEach(r => aoa.push(r));
+            if (totalRow) aoa.push(totalRow);
 
             const ws = XLSX.utils.aoa_to_sheet(aoa);
             ws["!views"] = [{ rightToLeft: true }];
-            ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: colCount - 1 } }];
-            ws["!cols"] = colWidths.map(w => ({ wch: w }));
 
-            const borderAll = {
-                top: { style: "thin", color: { rgb: "CBD5E1" } },
-                bottom: { style: "thin", color: { rgb: "CBD5E1" } },
-                left: { style: "thin", color: { rgb: "CBD5E1" } },
-                right: { style: "thin", color: { rgb: "CBD5E1" } }
+            if (totalCols > 1) {
+                ws["!merges"] = [
+                    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+                    { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }
+                ];
+            }
+
+            if (Array.isArray(colWidths) && colWidths.length > 0) {
+                ws["!cols"] = colWidths.map(w => ({ wch: w }));
+            }
+
+            const thinBorder = {
+                top: { style: "thin", color: { rgb: "94A3B8" } },
+                bottom: { style: "thin", color: { rgb: "94A3B8" } },
+                left: { style: "thin", color: { rgb: "94A3B8" } },
+                right: { style: "thin", color: { rgb: "94A3B8" } }
             };
 
-            const titleCell = ws[XLSX.utils.encode_cell({ r: 0, c: 0 })];
-            if (titleCell) {
-                titleCell.s = {
-                    font: { name: "Cairo", sz: 14, bold: true, color: { rgb: "FFFFFF" } },
-                    fill: { fgColor: { rgb: "047857" } },
-                    alignment: { horizontal: "center", vertical: "center", wrapText: true }
-                };
+            const titleStyle = {
+                font: { name: "Arial", sz: 14, bold: true, color: { rgb: "FFFFFF" } },
+                fill: { fgColor: { rgb: "047857" } },
+                alignment: { horizontal: "center", vertical: "center", readingOrder: 2 }
+            };
+
+            const subtitleStyle = {
+                font: { name: "Arial", sz: 10, italic: true, color: { rgb: "064E3B" } },
+                fill: { fgColor: { rgb: "D1FAE5" } },
+                alignment: { horizontal: "center", vertical: "center", readingOrder: 2 }
+            };
+
+            const headerStyle = {
+                font: { name: "Arial", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+                fill: { fgColor: { rgb: "065F46" } },
+                border: thinBorder,
+                alignment: { horizontal: "center", vertical: "center", wrapText: true, readingOrder: 2 }
+            };
+
+            const dataRowEvenStyle = {
+                font: { name: "Arial", sz: 10, bold: false, color: { rgb: "0F172A" } },
+                fill: { fgColor: { rgb: "FFFFFF" } },
+                border: thinBorder,
+                alignment: { horizontal: "center", vertical: "center", wrapText: true, readingOrder: 2 }
+            };
+
+            const dataRowOddStyle = {
+                font: { name: "Arial", sz: 10, bold: false, color: { rgb: "0F172A" } },
+                fill: { fgColor: { rgb: "F8FAFC" } },
+                border: thinBorder,
+                alignment: { horizontal: "center", vertical: "center", wrapText: true, readingOrder: 2 }
+            };
+
+            const totalStyle = {
+                font: { name: "Arial", sz: 11, bold: true, color: { rgb: "78350F" } },
+                fill: { fgColor: { rgb: "FEF3C7" } },
+                border: {
+                    top: { style: "medium", color: { rgb: "D97706" } },
+                    bottom: { style: "medium", color: { rgb: "D97706" } },
+                    left: { style: "thin", color: { rgb: "94A3B8" } },
+                    right: { style: "thin", color: { rgb: "94A3B8" } }
+                },
+                alignment: { horizontal: "center", vertical: "center", wrapText: true, readingOrder: 2 }
+            };
+
+            for (let c = 0; c < totalCols; c++) {
+                const ref0 = XLSX.utils.encode_cell({ r: 0, c });
+                const ref1 = XLSX.utils.encode_cell({ r: 1, c });
+                if (ws[ref0]) ws[ref0].s = titleStyle;
+                if (ws[ref1]) ws[ref1].s = subtitleStyle;
             }
 
-            const rowHeights = [{ hpt: 32 }, { hpt: 28 }];
-            rows.forEach(() => rowHeights.push({ hpt: 24 }));
-            if (totalRow) rowHeights.push({ hpt: 26 });
-            ws["!rows"] = rowHeights;
-
-            for (let c = 0; c < colCount; c++) {
-                const cellRef = XLSX.utils.encode_cell({ r: 1, c });
-                if (ws[cellRef]) {
-                    const hdrTxt = String(headers[c] || "");
-                    let fillColor = "065F46";
-                    if (hdrTxt.startsWith("المحاضر ")) fillColor = "5B21B6";
-                    else if (hdrTxt === "عدد الحضور") fillColor = "3730A3";
-                    ws[cellRef].s = {
-                        font: { name: "Tajawal", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
-                        fill: { fgColor: { rgb: fillColor } },
-                        alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                        border: borderAll
-                    };
-                }
+            const headerRowIdx = 3;
+            for (let c = 0; c < totalCols; c++) {
+                const ref = XLSX.utils.encode_cell({ r: headerRowIdx, c });
+                if (ws[ref]) ws[ref].s = headerStyle;
             }
 
-            for (let r = 2; r < 2 + rows.length; r++) {
-                const bg = r % 2 === 0 ? "FFFFFF" : "F0FDF4";
-                for (let c = 0; c < colCount; c++) {
-                    const cellRef = XLSX.utils.encode_cell({ r, c });
-                    if (ws[cellRef]) {
-                        ws[cellRef].s = {
-                            font: { name: "Tajawal", sz: 10, color: { rgb: "1E293B" } },
-                            fill: { fgColor: { rgb: bg } },
-                            alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                            border: borderAll
-                        };
+            const firstDataRow = 4;
+            const lastDataRow = firstDataRow + rows.length - 1;
+            for (let r = firstDataRow; r <= lastDataRow; r++) {
+                const baseStyle = ((r - firstDataRow) % 2 === 0) ? dataRowEvenStyle : dataRowOddStyle;
+                for (let c = 0; c < totalCols; c++) {
+                    const ref = XLSX.utils.encode_cell({ r, c });
+                    if (ws[ref]) {
+                        ws[ref].s = JSON.parse(JSON.stringify(baseStyle));
+                        if (typeof ws[ref].v === "number") {
+                            ws[ref].z = "#,##0";
+                        }
                     }
                 }
             }
 
-            if (totalRow && totalRow.length > 0) {
-                const tr = 2 + rows.length;
-                for (let c = 0; c < colCount; c++) {
-                    const cellRef = XLSX.utils.encode_cell({ r: tr, c });
-                    if (ws[cellRef]) {
-                        ws[cellRef].s = {
-                            font: { name: "Cairo", sz: 11, bold: true, color: { rgb: "064E3B" } },
-                            fill: { fgColor: { rgb: "FEF3C7" } },
-                            alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                            border: borderAll
-                        };
+            if (totalRow) {
+                const totRowIdx = lastDataRow + 1;
+                for (let c = 0; c < totalCols; c++) {
+                    const ref = XLSX.utils.encode_cell({ r: totRowIdx, c });
+                    if (ws[ref]) {
+                        ws[ref].s = JSON.parse(JSON.stringify(totalStyle));
+                        if (typeof ws[ref].v === "number") {
+                            ws[ref].z = "#,##0";
+                        }
                     }
                 }
             }
 
+            ws["!rows"] = aoa.map((_, idx) => {
+                if (idx === 0) return { hpt: 28 };
+                if (idx === 1) return { hpt: 20 };
+                if (idx === 2) return { hpt: 10 };
+                if (idx === headerRowIdx) return { hpt: 24 };
+                return { hpt: 20 };
+            });
+
+            ws["!ref"] = `A1:${lastColLetter}${aoa.length}`;
             return ws;
         }
 
-        function exportStyledExcel({ title, headers, rows, totalRow, colWidths, sheetName, fileName }) {
-            if (typeof XLSX === "undefined") {
-                showToast("مكتبة الإكسل غير محمّلة بعد", "error");
-                return;
-            }
+        function exportStyledExcel({ title, headers, rows, totalRow, colWidths, sheetName = "التقرير", fileName = "تقرير_برنامج_بغداد.xlsx" }) {
             const wb = XLSX.utils.book_new();
             const ws = buildStyledWorksheet({ title, headers, rows, totalRow, colWidths });
-            XLSX.utils.book_append_sheet(wb, ws, (sheetName || "تقرير").slice(0, 31));
-            XLSX.writeFile(wb, fileName || "تقرير_برنامج_بغداد.xlsx");
+            XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31));
+            XLSX.writeFile(wb, fileName);
         }
 
-        function exportDelegationsToDynamicExcel(rows, title, fileName, includeCoordinator = true) {
+        function exportDelegationsRowsToExcel(rows, title, fileName) {
+            if (typeof XLSX === "undefined") return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
             const lecPairs = buildDynamicLecturerPairs(rows);
 
             const headers = [
-                "ت", "الفترة (من - إلى)", "اليوم",
-                ...(includeCoordinator ? ["المنسق"] : []),
-                "مسؤول الوفد", "مساعد المسؤول"
+                "#", "الفترة (من - إلى)", "اليوم", "المنسق", "مسؤول الوفد", "مساعد المسؤول"
             ];
+            const colWidths = [7, 24, 12, 22, 24, 20];
+
             lecPairs.forEach(p => {
-                headers.push(p.nameLabel);
-                headers.push(p.attLabel);
+                headers.push(p.nameLabel, p.attLabel);
+                colWidths.push(22, 14);
             });
+
             headers.push(
-                "عدد حضور الجلسات", "المحافظة", "المنطقة",
-                "عدد الوفد", "عدد الأيام", "التقييم", "نوع الوفد",
-                "نوع البرنامج", "المبلغ (د.ع)", "تاريخ الوصل", "الملاحظات"
+                "عدد حضور الجلسات", "المحافظة", "المنطقة", "العدد", "الأيام",
+                "التقييم", "نوع الوفد", "البرنامج", "المبلغ (د.ع)", "تاريخ الوصل", "الملاحظات"
             );
+            colWidths.push(18, 16, 18, 10, 10, 12, 18, 18, 18, 14, 28);
 
             const excelRows = rows.map((d, i) => {
+                const daysVal = Number(d.days || 1);
+                const attVal = getSessionAttendanceValue(d);
                 const normLec = normalizeLecturers(d.lecturers);
-                const r = [
-                    i + 1, formatPeriodRange(d.date, d.days), d.day || getArabicDayName(d.date),
-                    ...(includeCoordinator ? [getCoordinatorName(d.coordinatorId)] : []),
-                    d.leader, d.assistant || "-"
+                const rowArr = [
+                    i + 1,
+                    formatPeriodRange(d.date, daysVal),
+                    d.day || getArabicDayName(d.date),
+                    getCoordinatorName(d.coordinatorId),
+                    d.leader,
+                    d.assistant || "-"
                 ];
                 lecPairs.forEach(p => {
                     const item = normLec[p.index];
-                    r.push(item ? item.name : "");
-                    r.push(item ? Number(item.attendance || 0) : "");
+                    rowArr.push(item ? item.name : "-", item ? Number(item.attendance || 0) : "-");
                 });
-                r.push(
-                    getSessionAttendanceValue(d), d.province, d.area || "-",
-                    Number(d.count || 0), Number(d.days || 1), d.rating || "-", d.type || "-",
-                    d.program || "-", Number(d.amount || 0), d.amountDate || "-", d.notes || "-"
+                rowArr.push(
+                    attVal,
+                    d.province,
+                    d.area || "-",
+                    Number(d.count || 0),
+                    daysVal,
+                    d.rating || "-",
+                    d.type || "-",
+                    d.program || "-",
+                    Number(d.amount || 0),
+                    d.amountDate || "-",
+                    d.notes || "-"
                 );
-                return r;
+                return rowArr;
             });
 
             const totalRow = [
-                "الإجمالي", "", "",
-                ...(includeCoordinator ? [""] : []),
-                `${rows.length} وفود`, ""
+                "الإجمالي", "", "", "", "", ""
             ];
-            lecPairs.forEach(() => {
-                totalRow.push("");
-                totalRow.push("");
+            lecPairs.forEach(p => {
+                const lecAttSum = rows.reduce((s, r) => s + Number(normalizeLecturers(r.lecturers)[p.index]?.attendance || 0), 0);
+                totalRow.push("", lecAttSum);
             });
             totalRow.push(
                 rows.reduce((s, d) => s + getSessionAttendanceValue(d), 0),
-                "", "",
+                "",
+                "",
                 rows.reduce((s, d) => s + Number(d.count || 0), 0),
                 rows.reduce((s, d) => s + Number(d.days || 1), 0),
-                "", "", "",
+                "",
+                "",
+                "",
                 rows.reduce((s, d) => s + Number(d.amount || 0), 0),
-                "", ""
+                "",
+                ""
             );
-
-            const colWidths = [
-                6, 22, 11,
-                ...(includeCoordinator ? [18] : []),
-                20, 18
-            ];
-            lecPairs.forEach(() => { colWidths.push(20); colWidths.push(14); });
-            colWidths.push(16, 15, 16, 12, 12, 12, 18, 16, 18, 15, 24);
 
             exportStyledExcel({
                 title,
@@ -4386,151 +4597,32 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
                 sheetName: "الوفود",
                 fileName
             });
-        }
-
-        function exportSpecificMonthExcel() {
-            const monthVal = document.getElementById("exportSpecificMonthInput").value;
-            if (!monthVal) return showToast("يرجى اختيار الشهر أولاً", "warning");
-            const rows = appState.delegations.filter(d => d.date && d.date.startsWith(monthVal));
-            if (rows.length === 0) return showToast(`لا توجد وفود مسجلة في شهر ${monthVal}`, "warning");
-
-            exportDelegationsToDynamicExcel(
-                rows,
-                `تقرير شهر ${monthVal} — برنامج بغداد`,
-                `تقرير_شهر_${monthVal}_برنامج_بغداد.xlsx`,
-                true
-            );
-            showToast(`تم تصدير تقرير شهر ${monthVal} بنجاح ✓`);
-        }
-
-        function previewSpecificMonthReport() {
-            const monthVal = document.getElementById("exportSpecificMonthInput").value;
-            if (!monthVal) return showToast("يرجى اختيار الشهر أولاً", "warning");
-            const [y, m] = monthVal.split("-").map(Number);
-            const lastDay = new Date(y, m, 0).getDate();
-            document.getElementById("repDateFrom").value = `${monthVal}-01`;
-            document.getElementById("repDateTo").value = `${monthVal}-${String(lastDay).padStart(2, '0')}`;
-            document.getElementById("reportPreviewTitle").textContent = `تقرير شهر ${monthVal} — برنامج بغداد`;
-            generateCustomReport();
-            printStandardReport();
-        }
-
-        function exportSpecificYearExcel() {
-            const yearVal = document.getElementById("exportSpecificYearSelect").value;
-            if (!yearVal) return showToast("يرجى اختيار السنة أولاً", "warning");
-            const rows = appState.delegations.filter(d => d.date && d.date.startsWith(yearVal + "-"));
-            if (rows.length === 0) return showToast(`لا توجد وفود مسجلة في سنة ${yearVal}`, "warning");
-
-            exportDelegationsToDynamicExcel(
-                rows,
-                `التقرير السنوي ${yearVal} — برنامج بغداد`,
-                `تقرير_سنة_${yearVal}_برنامج_بغداد.xlsx`,
-                true
-            );
-            showToast(`تم تصدير تقرير سنة ${yearVal} بنجاح ✓`);
-        }
-
-        function previewSpecificYearReport() {
-            const yearVal = document.getElementById("exportSpecificYearSelect").value;
-            if (!yearVal) return showToast("يرجى اختيار السنة أولاً", "warning");
-            document.getElementById("repDateFrom").value = `${yearVal}-01-01`;
-            document.getElementById("repDateTo").value = `${yearVal}-12-31`;
-            document.getElementById("reportPreviewTitle").textContent = `التقرير السنوي ${yearVal} — برنامج بغداد`;
-            generateCustomReport();
-            printStandardReport();
-        }
-
-        function exportCustomReportExcel() {
-            const rows = getFilteredReportRows();
-            if (rows.length === 0) return showToast("لا توجد بيانات مطابقة لتصديرها", "warning");
-            const cols = getSelectedReportColumns();
-            const expandedCols = expandReportColumns(cols, rows);
-            const headers = ["ت", ...expandedCols.map(c => c.label)];
-            const excelRows = rows.map((d, i) => [i + 1, ...expandedCols.map(c => getCellVal(d, c))]);
-            const totalRow = ["الإجمالي", ...expandedCols.map(c => {
-                if (c.key === "amount") return rows.reduce((s, d) => s + Number(d.amount || 0), 0);
-                if (c.key === "count") return rows.reduce((s, d) => s + Number(d.count || 0), 0);
-                if (c.key === "attendanceCount") return rows.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
-                if (c.key === "days") return rows.reduce((s, d) => s + Number(d.days || 1), 0);
-                return "";
-            })];
-            const colWidths = headers.map(h => h.length > 14 ? 22 : (h.startsWith("المحاضر ") ? 20 : 16));
-            exportStyledExcel({
-                title: document.getElementById("reportPreviewTitle").textContent,
-                headers,
-                rows: excelRows,
-                totalRow,
-                colWidths,
-                sheetName: "التقرير",
-                fileName: `تقرير_برنامج_بغداد_${getTodayISO()}.xlsx`
-            });
-            showToast("تم تصدير التقرير المخصص بنجاح ✓");
+            showToast("تم تصدير ملف الوفود Excel بنجاح ✓");
         }
 
         function exportCoordinatorExcel() {
             const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
             if (!coord) return;
-            const { filteredRows: rows } = getFilteredCoordinatorRows();
-            if (rows.length === 0) return showToast("لا توجد سجلات لهذا المنسق لتصديرها", "warning");
-            exportDelegationsToDynamicExcel(
-                rows,
-                `سجل وفود المنسق: ${coord.name} — برنامج بغداد`,
-                `تقرير_وفود_${coord.name.replace(/\s+/g, '_')}.xlsx`,
-                false
-            );
-            showToast(`تم تصدير وفود المنسق "${coord.name}" بنجاح ✓`);
+            const { filteredRows } = getFilteredCoordinatorRows();
+            exportDelegationsRowsToExcel(filteredRows, `سجل وفود المنسق: ${coord.name} — برنامج بغداد`, `وفود_${coord.name}_${getTodayISO()}.xlsx`);
         }
 
-        function exportCoordinatorLecturersExcel() {
-            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
-            if (!coord) return;
-            const { filteredRows: rows } = getFilteredCoordinatorRows();
-            exportIndependentLecturersWorkbook(rows, `المنسق: ${coord.name}`, `المحاضرين_${coord.name.replace(/\s+/g, '_')}.xlsx`);
+        function exportMasterLogExcel() {
+            const rows = getFilteredMasterRows();
+            exportDelegationsRowsToExcel(rows, "سجل المتابعة العام للوفود — برنامج بغداد", `سجل_المتابعة_العام_وفود_${getTodayISO()}.xlsx`);
+        }
+
+        function exportCustomReportExcel() {
+            const rows = getFilteredReportRows();
+            const titleText = document.getElementById("reportPreviewTitle").textContent || "تقرير الوفود";
+            exportDelegationsRowsToExcel(rows, `${titleText} — برنامج بغداد`, `تقرير_وفود_برنامج_بغداد_${getTodayISO()}.xlsx`);
         }
 
         /* ==========================================================================
-           12. SUMMARY CARD, EXCEL IMPORT & TRASH
+           13. EXCEL / CSV IMPORT
            ========================================================================== */
-        function openCoordinatorSummaryModal() {
-            const coord = appState.coordinators.find(c => c.id === activeCoordinatorId);
-            if (!coord) return;
-            const list = appState.delegations.filter(d => d.coordinatorId === coord.id);
-            const sum = list.reduce((s, d) => s + Number(d.amount || 0), 0);
-            const mems = list.reduce((s, d) => s + Number(d.count || 0), 0);
-            const att = list.reduce((s, d) => s + getSessionAttendanceValue(d), 0);
-            const days = list.reduce((s, d) => s + Number(d.days || 1), 0);
-            const lecs = list.reduce((s, d) => s + extractLecturerNames(d.lecturers).length, 0);
-            const today = getTodayISO();
-            const txt =
-`📋 برنامج بغداد — بطاقة ملخص المنسق
-━━━━━━━━━━━━━━━━━━
-👤 المنسق: ${coord.name}
-📅 تاريخ التقرير: ${today}
-🚌 عدد الوفود: ${list.length.toLocaleString('en-US')} وفد
-👥 إجمالي الأفراد: ${mems.toLocaleString('en-US')} فرد
-🙋 عدد حضور الجلسات: ${att.toLocaleString('en-US')} حضور
-📆 إجمالي الأيام: ${days.toLocaleString('en-US')} يوم
-🎤 إجمالي المحاضرين: ${lecs.toLocaleString('en-US')} محاضر
-💰 إجمالي المبالغ المالية: ${formatCurrency(sum)}
-━━━━━━━━━━━━━━━━━━
-تُدار عبر نظام برنامج بغداد الإداري والمالي`;
-            document.getElementById("summaryCardText").textContent = txt;
-            document.getElementById("summaryCardModal").classList.remove("hidden");
-        }
-
-        function copySummaryCard() {
-            const txt = document.getElementById("summaryCardText").textContent;
-            const ta = document.createElement("textarea");
-            ta.value = txt;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand("copy");
-            ta.remove();
-            showToast("تم نسخ بطاقة ملخص المنسق للمشاركة ✓");
-        }
-
         function openImportModal() {
-            if (!canEdit()) return showToast("صلاحيتك للاطلاع فقط", "error");
+            if (!canEdit()) return showToast("صلاحيتك الحالية للاطلاع فقط", "error");
             pendingImportRows = [];
             document.getElementById("excelImportFile").value = "";
             document.getElementById("importPreviewBox").innerHTML = "";
@@ -4539,6 +4631,7 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
         }
 
         function previewExcelImport(e) {
+            if (typeof XLSX === "undefined") return showToast("مكتبة الإكسل غير محمّلة بعد", "error");
             const file = e.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
@@ -4548,88 +4641,80 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
                     const wb = XLSX.read(data, { type: "array" });
                     const ws = wb.Sheets[wb.SheetNames[0]];
                     const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
-                    pendingImportRows = json;
+
+                    pendingImportRows = json.map(r => {
+                        const dateStr = String(r["التاريخ"] || r["تاريخ أول يوم"] || r["date"] || getTodayISO()).slice(0, 10);
+                        const daysNum = Math.max(1, Number(r["عدد الأيام"] || r["الأيام"] || r["days"] || 1));
+                        const lecRaw = String(r["المحاضرون"] || r["المحاضر"] || r["المحاضر 1"] || r["lecturers"] || "");
+                        const singleAtt = Number(r["عدد الحضور"] || 0);
+                        const lecturersArr = lecRaw
+                            ? lecRaw.split(/،|,|\n/).map((nm, i) => ({
+                                name: nm.trim(),
+                                attendance: i === 0 && singleAtt > 0 ? singleAtt : 0
+                            })).filter(x => x.name)
+                            : [];
+                        const lecSum = lecturersArr.reduce((s, x) => s + Number(x.attendance || 0), 0);
+                        const sessAtt = Number(r["عدد حضور الجلسات"] || r["حضور الجلسات"] || r["attendanceCount"] || 0);
+                        const amtVal = Number(r["المبلغ"] || r["amount"] || 0);
+                        const progVal = String(r["نوع البرنامج"] || r["البرنامج"] || r["program"] || appState.lists.programs[0] || "برنامج عام").trim();
+
+                        return {
+                            id: "d" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                            coordinatorId: activeCoordinatorId || appState.coordinators[0]?.id,
+                            date: dateStr,
+                            days: daysNum,
+                            endDate: calculateEndDate(dateStr, daysNum),
+                            day: getArabicDayName(dateStr),
+                            leader: String(r["مسؤول الوفد"] || r["leader"] || "وفد مستورد").trim(),
+                            assistant: String(r["مساعد المسؤول"] || r["assistant"] || "").trim(),
+                            lecturers: lecturersArr,
+                            attendanceCount: sessAtt > 0 ? sessAtt : lecSum,
+                            province: String(r["المحافظة"] || r["province"] || "بغداد").trim(),
+                            area: String(r["المنطقة"] || r["area"] || "").trim(),
+                            count: Number(r["عدد الوفد"] || r["العدد"] || r["count"] || 1),
+                            rating: String(r["تقييم الوفد"] || r["التقييم"] || r["rating"] || "جيد").trim(),
+                            type: String(r["نوع الوفد"] || r["type"] || "").trim(),
+                            program: progVal,
+                            amount: amtVal,
+                            amountDate: String(r["تاريخ الوصل"] || r["amountDate"] || (amtVal > 0 ? dateStr : "")).slice(0, 10),
+                            notes: String(r["الملاحظات"] || r["notes"] || "").trim(),
+                            receiptImage: ""
+                        };
+                    });
+
                     document.getElementById("importPreviewBox").innerHTML = `
-                        <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200 font-bold">
-                            تمت قراءة ${json.length} صفاً بنجاح. اضغط "اعتماد وإدخال السجلات" لإضافتها إلى المنسق الحالي.
+                        <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 font-bold">
+                            تمت قراءة ${pendingImportRows.length} سجل جاهز للاستيراد.
                         </div>
                     `;
-                    document.getElementById("confirmImportBtn").disabled = json.length === 0;
+                    document.getElementById("confirmImportBtn").disabled = pendingImportRows.length === 0;
                 } catch (err) {
-                    showToast("فشل قراءة الملف، تأكد من أنه بصيغة xlsx أو csv صالحة", "error");
+                    showToast("تعذر قراءة ملف الإكسل، تأكد من صيغته", "error");
                 }
             };
             reader.readAsArrayBuffer(file);
         }
 
         function confirmExcelImport() {
-            if (!activeCoordinatorId && appState.coordinators.length === 0) {
-                showToast("أضف منسقاً أولاً قبل الاستيراد", "warning");
-                return;
-            }
-            const targetCoordId = activeCoordinatorId || appState.coordinators[0].id;
-            let added = 0;
-            pendingImportRows.forEach(row => {
-                const leader = row["مسؤول الوفد"] || row["leader"] || row["الاسم"];
-                if (!leader) return;
-                const rawPeriod = String(row["الفترة (من - إلى)"] || row["التاريخ"] || row["date"] || getTodayISO());
-                const dateMatch = rawPeriod.match(/\d{4}-\d{2}-\d{2}/);
-                const dateVal = dateMatch ? dateMatch[0] : getTodayISO();
-                const daysVal = Math.max(1, Number(row["عدد الأيام"] || row["days"] || 1));
-                const amountVal = Number(row["المبلغ (د.ع)"] || row["المبلغ"] || row["amount"] || 0);
-                const rawAmtDate = String(row["تاريخ الوصل"] || row["تاريخ المبلغ"] || "").match(/\d{4}-\d{2}-\d{2}/);
-                const amountDateVal = rawAmtDate ? rawAmtDate[0] : (amountVal > 0 ? dateVal : "");
-                const progVal = String(row["نوع البرنامج"] || appState.lists.programs[0] || "برنامج عام").trim();
-                if (progVal && !appState.lists.programs.includes(progVal)) {
-                    appState.lists.programs.push(progVal);
+            if (pendingImportRows.length === 0) return;
+            pendingImportRows.forEach(item => {
+                if (item.program && !appState.lists.programs.includes(item.program)) {
+                    appState.lists.programs.push(item.program);
                 }
-
-                const lecturersArr = [];
-                for (let k = 1; k <= 30; k++) {
-                    const nameKey = `المحاضر ${k}`;
-                    if (row[nameKey] !== undefined && String(row[nameKey]).trim() !== "") {
-                        const attKey = k === 1 ? "عدد الحضور" : `عدد الحضور_${k - 1}`;
-                        lecturersArr.push({
-                            name: String(row[nameKey]).trim(),
-                            attendance: Math.max(0, Number(row[attKey] || 0))
-                        });
-                    }
-                }
-                const lecSum = lecturersArr.reduce((s, x) => s + x.attendance, 0);
-                const sessAttVal = Number(row["عدد حضور الجلسات"] || lecSum || 0);
-
-                appState.delegations.unshift({
-                    id: "d" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-                    coordinatorId: targetCoordId,
-                    date: dateVal,
-                    days: daysVal,
-                    endDate: calculateEndDate(dateVal, daysVal),
-                    day: getArabicDayName(dateVal),
-                    leader: String(leader),
-                    assistant: String(row["مساعد المسؤول"] || ""),
-                    lecturers: lecturersArr,
-                    attendanceCount: sessAttVal,
-                    province: String(row["المحافظة"] || "بغداد"),
-                    area: String(row["المنطقة"] || ""),
-                    count: Number(row["عدد الوفد"] || row["العدد"] || 1),
-                    rating: String(row["التقييم"] || "جيد"),
-                    type: String(row["نوع الوفد"] || ""),
-                    program: progVal,
-                    amount: amountVal,
-                    amountDate: amountDateVal,
-                    notes: String(row["الملاحظات"] || ""),
-                    receiptImage: ""
-                });
-                added++;
             });
-            addAuditLog("استيراد Excel", `تم استيراد ${added} سجلات وفود`);
+            appState.delegations.push(...pendingImportRows);
+            addAuditLog("استيراد Excel", `استيراد ${pendingImportRows.length} سجل وفد للمنسق ${getCoordinatorName(activeCoordinatorId)}`);
             saveState();
             document.getElementById("importModal").classList.add("hidden");
+            showToast(`تم استيراد ${pendingImportRows.length} سجل بنجاح`);
             renderCoordinatorDetail();
-            showToast(`تم استيراد ${added} سجلات بنجاح ✓`);
         }
 
+        /* ==========================================================================
+           14. TRASH & SETTINGS
+           ========================================================================== */
         function renderTrash() {
+            renderSidebarLists();
             const tbody = document.getElementById("trashTableBody");
             if (appState.trash.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-bold">سلة المحذوفات فارغة</td></tr>`;
@@ -4645,25 +4730,22 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
                     <td class="p-3 font-bold">${formatCurrency(t.amount)}</td>
                     <td class="p-3 text-slate-400">${t.deletedAt || "-"}</td>
                     <td class="p-3 text-center">
-                        <button onclick="restoreFromTrash('${t.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">استرجاع</button>
+                        <button onclick="restoreFromTrash('${t.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs">استرجاع</button>
                     </td>
                 </tr>
             `).join("");
         }
 
         function restoreFromTrash(id) {
-            if (!canEdit()) return showToast("صلاحيتك للاطلاع فقط", "error");
             const idx = appState.trash.findIndex(x => x.id === id);
             if (idx === -1) return;
-            const rec = appState.trash.splice(idx, 1)[0];
-            delete rec.deletedAt;
-            appState.delegations.unshift(rec);
-            addAuditLog("استرجاع من السلة", `استرجاع وفد "${rec.leader}"`);
+            const [item] = appState.trash.splice(idx, 1);
+            delete item.deletedAt;
+            appState.delegations.push(item);
+            addAuditLog("استرجاع من السلة", `استرجاع وفد "${item.leader}" من سلة المحذوفات`);
             saveState();
+            showToast("تم استرجاع السجل بنجاح");
             renderTrash();
-            renderSidebarLists();
-            refreshCurrentVisibleView();
-            showToast("تم استرجاع السجل بنجاح ✓");
         }
 
         function emptyTrash() {
@@ -4672,93 +4754,110 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
             appState.trash = [];
             addAuditLog("إفراغ السلة", "تم حذف جميع السجلات في سلة المحذوفات نهائياً");
             saveState();
-            renderTrash();
-            renderSidebarLists();
             showToast("تم إفراغ سلة المحذوفات");
-        }
-
-        /* ==========================================================================
-           13. SETTINGS, OFFICIAL HEADER, AUDIT LOG & BACKUP
-           ========================================================================== */
-        function addAuditLog(action, details) {
-            appState.auditLogs.unshift({
-                id: "a" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-                time: new Date().toLocaleString("ar-IQ"),
-                user: getCurrentUserLabel(),
-                action,
-                details
-            });
-            if (appState.auditLogs.length > 500) appState.auditLogs.pop();
-        }
-
-        function saveOfficialHeader() {
-            const val = document.getElementById("officialHeaderInput").value.trim();
-            appState.settings.officialHeader = val;
-            addAuditLog("تعديل ترويسة الطباعة", val ? `تم تعيين الترويسة إلى "${val}"` : "تم مسح ترويسة الطباعة");
-            saveState();
-            applyOfficialHeaderToPrintAreas();
-            showToast("تم حفظ ترويسة الطباعة وPDF بنجاح ✓");
+            renderTrash();
         }
 
         function renderSettingsPage() {
             document.getElementById("activeRoleSelect").value = appState.settings.currentUser;
             const hdrInp = document.getElementById("officialHeaderInput");
             if (hdrInp) hdrInp.value = appState.settings.officialHeader || "";
-            document.getElementById("lastBackupText").textContent = "آخر نسخة احتياطية: " + (appState.settings.lastBackup || "لم يتم الإنشاء بعد");
             renderListManagerItems();
-            document.getElementById("auditLogBody").innerHTML = appState.auditLogs.length === 0
-                ? `<tr><td colspan="4" class="p-6 text-center text-slate-400 font-bold">لا توجد عمليات مسجلة بعد</td></tr>`
-                : appState.auditLogs.map(log => `
-                    <tr>
-                        <td class="p-3 text-slate-500">${log.time}</td>
-                        <td class="p-3 font-bold">${log.user}</td>
-                        <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold">${log.action}</span></td>
-                        <td class="p-3">${log.details}</td>
-                    </tr>
-                `).join("");
+            renderAuditLog();
+            document.getElementById("lastBackupText").textContent = appState.settings.lastBackup
+                ? `آخر نسخة احتياطية: ${appState.settings.lastBackup}`
+                : "آخر نسخة احتياطية: لم يتم الإنشاء بعد";
+        }
+
+        function saveOfficialHeader() {
+            const val = (document.getElementById("officialHeaderInput")?.value || "").trim();
+            appState.settings.officialHeader = val;
+            addAuditLog("تحديث الترويسة", val ? `تعيين الترويسة الرسمية: "${val}"` : "إزالة الترويسة الرسمية");
+            saveState();
+            applyOfficialHeaderToPrintAreas();
+            showToast("تم حفظ ترويسة الطباعة وPDF ✓");
         }
 
         function renderListManagerItems() {
             const cat = document.getElementById("listManagerCategory").value;
             const items = appState.lists[cat] || [];
             document.getElementById("listManagerItems").innerHTML = items.map(item => `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">
-                    ${item}
-                    <button onclick="removeListOption('${cat}','${item}')" class="text-rose-500 hover:text-rose-700 font-black">×</button>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                    <span>${item}</span>
+                    <button onclick="removeListOption('${cat}', '${String(item).replace(/'/g, "\\'")}')" class="text-rose-500 hover:text-rose-700 font-black">×</button>
                 </span>
             `).join("");
         }
 
         function addListOption() {
+            if (!canEdit()) return showToast("صلاحيتك الحالية للاطلاع فقط", "error");
             const cat = document.getElementById("listManagerCategory").value;
             const val = document.getElementById("newListOptionInput").value.trim();
             if (!val) return;
             if (!appState.lists[cat].includes(val)) {
                 appState.lists[cat].push(val);
+                addAuditLog("إضافة خيار قائمة", `إضافة "${val}" إلى قائمة ${cat}`);
                 saveState();
                 renderListManagerItems();
-                if (cat === "programs") renderProgramComparisonSection();
-                showToast(`تمت إضافة "${val}" إلى القائمة`);
+                populateFilterDropdowns();
+                renderProgramComparisonSection();
+                showToast("تمت الإضافة للقائمة");
             }
             document.getElementById("newListOptionInput").value = "";
         }
 
         function removeListOption(cat, val) {
+            if (!canEdit()) return showToast("صلاحيتك الحالية للاطلاع فقط", "error");
             appState.lists[cat] = appState.lists[cat].filter(x => x !== val);
+            addAuditLog("حذف خيار قائمة", `حذف "${val}" من قائمة ${cat}`);
             saveState();
             renderListManagerItems();
+            populateFilterDropdowns();
+            renderProgramComparisonSection();
         }
 
         function changeActiveRole() {
-            appState.settings.currentUser = document.getElementById("activeRoleSelect").value;
-            document.getElementById("activeUserBadge").textContent = getCurrentUserLabel();
+            const role = document.getElementById("activeRoleSelect").value;
+            appState.settings.currentUser = role;
+            const labels = { admin: "المدير", editor: "مدخل بيانات", viewer: "مراجع" };
+            document.getElementById("activeUserBadge").textContent = labels[role];
+            addAuditLog("تغيير الصلاحية", `تم التبديل إلى صلاحية: ${labels[role]}`);
             saveState();
-            showToast(`تم تبديل الوضع إلى: ${getCurrentUserLabel()}`);
+            showToast(`تم تغيير الصلاحية إلى ${labels[role]}`);
+        }
+
+        function addAuditLog(action, details) {
+            appState.auditLogs.unshift({
+                id: "a" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                time: new Date().toLocaleString('en-GB'),
+                user: getCurrentUserLabel(),
+                action,
+                details
+            });
+            if (appState.auditLogs.length > 300) appState.auditLogs.length = 300;
+        }
+
+        function renderAuditLog() {
+            const body = document.getElementById("auditLogBody");
+            if (appState.auditLogs.length === 0) {
+                body.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400">لا توجد عمليات مسجلة بعد</td></tr>`;
+                return;
+            }
+            body.innerHTML = appState.auditLogs.map(log => `
+                <tr>
+                    <td class="p-2.5 text-slate-400">${log.time}</td>
+                    <td class="p-2.5 font-bold">${log.user}</td>
+                    <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-baghdad-100 dark:bg-baghdad-900/50 text-baghdad-800 dark:text-baghdad-300 font-bold">${log.action}</span></td>
+                    <td class="p-2.5">${log.details}</td>
+                </tr>
+            `).join("");
         }
 
         function downloadBackupJSON() {
-            appState.settings.lastBackup = new Date().toLocaleString("ar-IQ");
+            appState.settings.lastBackup = new Date().toLocaleString('en-GB');
+            addAuditLog("نسخة احتياطية", "تم تحميل ملف نسخة احتياطية كاملة بصيغة JSON");
             saveState();
+            renderBackupReminderBanner();
             const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
@@ -4766,9 +4865,8 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
             a.download = `نسخة_احتياطية_برنامج_بغداد_${getTodayISO()}.json`;
             a.click();
             URL.revokeObjectURL(url);
-            renderSettingsPage();
-            renderBackupReminderBanner();
-            showToast("تم تحميل النسخة الاحتياطية الكاملة بنجاح ✓");
+            showToast("تم تحميل النسخة الاحتياطية بنجاح");
+            if (!document.getElementById("view-settings").classList.contains("hidden")) renderSettingsPage();
         }
 
         function restoreBackupJSON(e) {
@@ -4778,52 +4876,52 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
             reader.onload = function (ev) {
                 try {
                     const parsed = JSON.parse(ev.target.result);
-                    if (!parsed.coordinators || !parsed.delegations) throw new Error();
-                    hydrateAppState(parsed);
-                    addAuditLog("استعادة نسخة احتياطية", "تم استرجاع قاعدة البيانات من ملف JSON");
-                    saveState();
+                    if (!hydrateAppState(parsed)) return showToast("ملف النسخة الاحتياطية غير صالح", "error");
                     activeCoordinatorId = appState.coordinators[0]?.id || null;
+                    addAuditLog("استعادة نسخة احتياطية", "تمت استعادة البيانات من ملف نسخة احتياطية JSON");
+                    saveState();
+                    applyTheme();
                     navigateTo("dashboard");
                     showToast("تمت استعادة النسخة الاحتياطية بنجاح ✓");
                 } catch (err) {
-                    showToast("ملف النسخة الاحتياطية غير صالح", "error");
+                    showToast("تعذر قراءة ملف النسخة الاحتياطية", "error");
                 }
             };
             reader.readAsText(file);
         }
 
         function resetCleanDatabase() {
-            if (!confirm("هل أنت متأكد من تصفير جميع المنسقين والسجلات والبدء من الصفر؟")) return;
+            if (!canDelete()) return showToast("فقط المدير الرئيسي يمكنه تصفير قاعدة البيانات", "error");
+            if (!confirm("هل أنت متأكد من تصفير جميع البيانات والبدء بقاعدة بيانات فارغة من الصفر؟")) return;
             initCleanDatabase();
             activeCoordinatorId = null;
             navigateTo("dashboard");
-            showToast("تم تصفير قاعدة البيانات بالكامل");
+            showToast("تم تصفير قاعدة البيانات بنجاح");
         }
 
         /* ==========================================================================
-           14. PWA SUPPORT (MANIFEST + ICON + SERVICE WORKER)
+           15. PWA MANIFEST, SERVICE WORKER & MOBILE INSTALL PROMPT
            ========================================================================== */
-        let deferredPwaPrompt = null;
-        let swStatusLabel = "جاري التجهيز...";
+        let deferredPwaInstallPrompt = null;
 
-        const PWA_ICON_SVG = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>
-            <rect width='512' height='512' rx='108' fill='#047857'/>
-            <circle cx='256' cy='230' r='125' fill='#fbbf24' fill-opacity='0.2'/>
-            <path d='M256 96 L112 182 L112 212 L400 212 L400 182 Z' fill='#fbbf24'/>
-            <rect x='144' y='230' width='40' height='132' rx='10' fill='#ffffff'/>
-            <rect x='236' y='230' width='40' height='132' rx='10' fill='#ffffff'/>
-            <rect x='328' y='230' width='40' height='132' rx='10' fill='#ffffff'/>
-            <rect x='98' y='376' width='316' height='36' rx='14' fill='#fbbf24'/>
-        </svg>`;
-        const PWA_ICON_DATA_URI = "data:image/svg+xml," + encodeURIComponent(PWA_ICON_SVG);
+        function isRunningAsStandalonePwa() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function buildAppIconDataUrl(size = 512) {
+            const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180' width='${size}' height='${size}'><rect width='180' height='180' rx='38' fill='%23047857'/><circle cx='90' cy='82' r='42' fill='%23fbbf24' fill-opacity='0.22'/><path d='M90 36 L44 64 L44 74 L136 74 L136 64 Z' fill='%23fbbf24'/><rect x='54' y='80' width='12' height='44' rx='3' fill='%23ffffff'/><rect x='84' y='80' width='12' height='44' rx='3' fill='%23ffffff'/><rect x='114' y='80' width='12' height='44' rx='3' fill='%23ffffff'/><rect x='38' y='128' width='104' height='12' rx='5' fill='%23fbbf24'/></svg>`;
+            return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        }
 
         function setupDynamicPwaManifest() {
+            const icon192 = buildAppIconDataUrl(192);
+            const icon512 = buildAppIconDataUrl(512);
             const manifestObj = {
-                name: "برنامج بغداد",
+                name: "برنامج بغداد — النظام الإداري والمالي للوفود",
                 short_name: "برنامج بغداد",
-                description: "برنامج بغداد — النظام الإداري والمالي لإدارة الوفود والمنسقين والمحاضرين مع عمل أوفلاين وتخزين IndexedDB",
-                start_url: location.href,
-                scope: location.origin + location.pathname,
+                description: "إدارة الوفود والتقارير المالية والمنسقين والمحاضرين مع تخزين محلي IndexedDB والعمل دون إنترنت",
+                start_url: "./",
+                scope: "./",
                 display: "standalone",
                 orientation: "any",
                 background_color: "#047857",
@@ -4831,92 +4929,30 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
                 dir: "rtl",
                 lang: "ar",
                 icons: [
-                    { src: PWA_ICON_DATA_URI, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-                    { src: PWA_ICON_DATA_URI, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                    { src: icon192, sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+                    { src: icon512, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
                 ]
             };
-
+            const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+            const manifestUrl = URL.createObjectURL(blob);
             const linkEl = document.getElementById("pwaManifestLink");
-            if (linkEl) {
-                try {
-                    const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-                    linkEl.setAttribute("href", URL.createObjectURL(blob));
-                } catch (_) {
-                    linkEl.setAttribute("href", "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifestObj)));
-                }
-            }
-
-            const appleLink = document.getElementById("pwaAppleIconLink");
-            if (appleLink) appleLink.setAttribute("href", PWA_ICON_DATA_URI);
+            if (linkEl) linkEl.href = manifestUrl;
+            const appleIconEl = document.getElementById("pwaAppleIconLink");
+            if (appleIconEl) appleIconEl.href = icon192;
         }
 
-        function registerBaghdadServiceWorker() {
-            const statusEl = document.getElementById("pwaSwStatusText");
-            if (!("serviceWorker" in navigator)) {
-                swStatusLabel = "المتصفح لا يدعم Service Worker (يعمل بحفظ IndexedDB)";
-                if (statusEl) statusEl.textContent = swStatusLabel;
-                return;
-            }
+        function updatePwaInstallButtonsVisibility() {
+            const headerBtn = document.getElementById("pwaInstallHeaderBtn");
+            const bannerBtn = document.getElementById("pwaBannerInstallBtn");
+            const modalBtn = document.getElementById("pwaModalInstallBtn");
+            const badgeEl = document.getElementById("pwaModeBadge");
+            const descEl = document.getElementById("pwaBannerDesc");
 
-            const swCode = `
-                const CACHE_NAME = 'baghdad-pwa-cache-v2';
-                const CORE_URLS = [
-                    'https://cdn.tailwindcss.com',
-                    'https://unpkg.com/lucide@latest',
-                    'https://cdn.jsdelivr.net/npm/chart.js',
-                    'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'
-                ];
-                self.addEventListener('install', (event) => {
-                    self.skipWaiting();
-                    event.waitUntil(
-                        caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_URLS).catch(() => {}))
-                    );
-                });
-                self.addEventListener('activate', (event) => {
-                    event.waitUntil(self.clients.claim());
-                });
-                self.addEventListener('fetch', (event) => {
-                    if (event.request.method !== 'GET') return;
-                    event.respondWith(
-                        caches.match(event.request).then((cached) => {
-                            const networkFetch = fetch(event.request)
-                                .then((res) => {
-                                    if (res && res.status === 200) {
-                                        const clone = res.clone();
-                                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone).catch(() => {}));
-                                    }
-                                    return res;
-                                })
-                                .catch(() => cached);
-                            return cached || networkFetch;
-                        })
-                    );
-                });
-            `;
+            const canPrompt = Boolean(deferredPwaInstallPrompt) && !isRunningAsStandalonePwa();
 
-            try {
-                const swBlob = new Blob([swCode], { type: "text/javascript" });
-                const swUrl = URL.createObjectURL(swBlob);
-                navigator.serviceWorker.register(swUrl)
-                    .then(() => {
-                        swStatusLabel = "مفعّل ✓ (جاهز للعمل أوفلاين وتخزين IndexedDB)";
-                        if (statusEl) statusEl.textContent = swStatusLabel;
-                    })
-                    .catch(() => {
-                        swStatusLabel = "حفظ IndexedDB مفعّل ✓ (أوفلاين عبر رابط HTTPS)";
-                        if (statusEl) statusEl.textContent = swStatusLabel;
-                    });
-            } catch (_) {
-                swStatusLabel = "حفظ IndexedDB مفعّل ✓";
-                if (statusEl) statusEl.textContent = swStatusLabel;
-            }
-        }
-
-        function setPwaInstallButtonsVisible(visible) {
-            ["pwaInstallHeaderBtn", "pwaBannerInstallBtn", "pwaModalInstallBtn"].forEach(id => {
-                const btn = document.getElementById(id);
+            [headerBtn, bannerBtn, modalBtn].forEach(btn => {
                 if (!btn) return;
-                if (visible) {
+                if (canPrompt) {
                     btn.classList.remove("hidden");
                     btn.classList.add("flex");
                 } else {
@@ -4924,41 +4960,31 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
                     btn.classList.remove("flex");
                 }
             });
+
+            if (isRunningAsStandalonePwa()) {
+                if (badgeEl) badgeEl.textContent = "مثبّت كتطبيق مستقل • IndexedDB";
+                if (descEl) descEl.textContent = "يعمل الآن كنافذة تطبيق مستقلة على جهازك مع تخزين محلي واسع عبر IndexedDB.";
+            }
         }
 
-        window.addEventListener("beforeinstallprompt", (e) => {
-            e.preventDefault();
-            deferredPwaPrompt = e;
-            setPwaInstallButtonsVisible(true);
-            const badge = document.getElementById("pwaModeBadge");
-            if (badge) badge.textContent = "جاهز للتثبيت الآن ✓";
-        });
-
-        window.addEventListener("appinstalled", () => {
-            deferredPwaPrompt = null;
-            setPwaInstallButtonsVisible(false);
-            const badge = document.getElementById("pwaModeBadge");
-            if (badge) badge.textContent = "التطبيق مثبّت ✓";
-            showToast("تم تثبيت تطبيق «برنامج بغداد» على هاتفك بنجاح ✓");
-        });
-
         async function triggerPwaInstall() {
-            if (!deferredPwaPrompt) {
+            if (!deferredPwaInstallPrompt) {
                 openPwaGuideModal();
                 return;
             }
-            deferredPwaPrompt.prompt();
-            const choice = await deferredPwaPrompt.userChoice;
-            if (choice?.outcome === "accepted") {
-                showToast("جاري تثبيت «برنامج بغداد» على الشاشة الرئيسية...");
-                setPwaInstallButtonsVisible(false);
+            deferredPwaInstallPrompt.prompt();
+            const choice = await deferredPwaInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+                showToast("تم تثبيت «برنامج بغداد» على هاتفك بنجاح ✓");
+            } else {
+                showToast("يمكنك تثبيت التطبيق في أي وقت من القائمة أو دليل التثبيت", "info");
             }
-            deferredPwaPrompt = null;
+            deferredPwaInstallPrompt = null;
+            updatePwaInstallButtonsVisibility();
         }
 
         function openPwaGuideModal() {
-            const statusEl = document.getElementById("pwaSwStatusText");
-            if (statusEl) statusEl.textContent = swStatusLabel;
+            updatePwaInstallButtonsVisibility();
             document.getElementById("pwaGuideModal").classList.remove("hidden");
             lucide.createIcons();
         }
@@ -4967,30 +4993,105 @@ ${coordLines ? "\n📋 حسب المنسق:\n" + coordLines : ""}`;
             document.getElementById("pwaGuideModal").classList.add("hidden");
         }
 
-        window.addEventListener("DOMContentLoaded", async () => {
+        function registerOfflineServiceWorker() {
+            const statusTextEl = document.getElementById("pwaSwStatusText");
+            const idbSupported = "indexedDB" in window;
+            if (!("serviceWorker" in navigator)) {
+                if (statusTextEl) {
+                    statusTextEl.textContent = idbSupported
+                        ? "IndexedDB نشط • المتصفح لا يدعم Service Worker (البيانات محفوظة محلياً)"
+                        : "تخزين محلي نشط";
+                }
+                return;
+            }
+
+            const swCode = `
+                const CACHE_NAME = 'baghdad-program-offline-v1';
+                self.addEventListener('install', (event) => {
+                    self.skipWaiting();
+                    event.waitUntil(
+                        caches.open(CACHE_NAME).then((cache) => {
+                            return cache.addAll(['./']).catch(() => {});
+                        })
+                    );
+                });
+                self.addEventListener('activate', (event) => {
+                    event.waitUntil(
+                        caches.keys().then((keys) => Promise.all(
+                            keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+                        )).then(() => self.clients.claim())
+                    );
+                });
+                self.addEventListener('fetch', (event) => {
+                    if (event.request.method !== 'GET') return;
+                    event.respondWith(
+                        caches.match(event.request).then((cachedRes) => {
+                            const networkFetch = fetch(event.request).then((netRes) => {
+                                if (netRes && netRes.status === 200 && netRes.type === 'basic') {
+                                    const copy = netRes.clone();
+                                    caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+                                }
+                                return netRes;
+                            }).catch(() => cachedRes);
+                            return cachedRes || networkFetch;
+                        })
+                    );
+                });
+            `;
+
+            try {
+                const swBlob = new Blob([swCode], { type: "application/javascript" });
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl, { scope: "./" })
+                    .then(() => {
+                        if (statusTextEl) {
+                            statusTextEl.textContent = "مفعّل وجاهز للعمل دون إنترنت + تخزين IndexedDB ✓";
+                        }
+                    })
+                    .catch(() => {
+                        if (statusTextEl) {
+                            statusTextEl.textContent = "تخزين محلي IndexedDB نشط • استخدم إضافة إلى الشاشة الرئيسية لتثبيت الأيقونة";
+                        }
+                    });
+            } catch (_) {
+                if (statusTextEl) {
+                    statusTextEl.textContent = "تخزين محلي IndexedDB نشط";
+                }
+            }
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferredPwaInstallPrompt = e;
+            updatePwaInstallButtonsVisibility();
+        });
+
+        window.addEventListener("appinstalled", () => {
+            deferredPwaInstallPrompt = null;
+            updatePwaInstallButtonsVisibility();
+            showToast("تمت إضافة أيقونة «برنامج بغداد» إلى الشاشة الرئيسية ✓");
+        });
+
+        /* ==========================================================================
+           16. INITIALIZATION
+           ========================================================================== */
+        document.addEventListener("DOMContentLoaded", async () => {
             setupDynamicPwaManifest();
-            registerBaghdadServiceWorker();
+            registerOfflineServiceWorker();
             loadState();
 
             const idbData = await loadStateFromIDB();
-            if (idbData && ((idbData.delegations?.length || 0) > appState.delegations.length || (idbData.coordinators?.length || 0) > appState.coordinators.length)) {
+            if (idbData && (idbData.delegations.length > appState.delegations.length || idbData.coordinators.length > appState.coordinators.length)) {
                 hydrateAppState(idbData);
+                writeLocalStorageSafe(appState);
             }
 
             applyTheme();
-            document.getElementById("activeUserBadge").textContent = getCurrentUserLabel();
-            activeCoordinatorId = appState.coordinators[0]?.id || null;
-            populateMonthAndYearSelectors();
+            updatePwaInstallButtonsVisibility();
+            const roleLabels = { admin: "المدير", editor: "مدخل بيانات", viewer: "مراجع" };
+            document.getElementById("activeUserBadge").textContent = roleLabels[appState.settings.currentUser] || "المدير";
             navigateTo("dashboard");
-            setSyncStatusIndicator("local");
-            lucide.createIcons();
         });
     </script>
 </body>
-</html>'''
-
-filename = "index.html"
-with open(filename, "w", encoding="utf-8") as f:
-    f.write(html_code)
-
-print("Saved:", filename, "Size:", os.path.getsize(filename))
+</html>
